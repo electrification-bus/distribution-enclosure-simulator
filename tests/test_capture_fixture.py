@@ -14,9 +14,6 @@ from ebus_panel_sim.capture import definition_from_tree, ticks_from_samples, tre
 
 from .conftest import PahoRecorder
 
-# Published by the panel, not yet modeled by the simulator.
-_NOT_MODELED = frozenset({"connection/count"})
-
 
 def _tree() -> Tree:
     return load_reference_capture("main32_r202633").tree
@@ -41,9 +38,7 @@ def test_the_rebuilt_panel_declares_what_the_real_one_does(rec: PahoRecorder) ->
     assert set(rebuilt) == set(real)
     for device_id in real:
         assert rebuilt[device_id].type == real[device_id].type
-        assert _declared(rebuilt, device_id) == _declared(real, device_id) - _NOT_MODELED, (
-            device_id
-        )
+        assert _declared(rebuilt, device_id) == _declared(real, device_id), device_id
 
 
 def test_the_masked_definition_loads_and_publishes(rec: PahoRecorder) -> None:

@@ -19,7 +19,7 @@ children, nodes, declared properties and their datatype, settable, unit, format
 and name, valued versus unvalued, the literal form of each value, the value
 itself where the definition commissions it (``_COMPARED_BY_VALUE``), and the
 sign of each power.
-Masked identifiers, time-varying magnitudes and ``connection/count`` may differ.
+Masked identifiers and time-varying magnitudes may differ.
 Devices are aligned by role, not id: a branch circuit by its spaces and name, a
 circuit device without ``info/spaces`` by its ordinal, lugs by direction, and any
 other device by its type's ordinal.
@@ -165,7 +165,6 @@ _EXCEPTIONS: dict[str, dict[str, str]] = {
         )
     },
 }
-_NOT_COMPARED = frozenset({"connection/count"})
 # Values a definition carries as commissioned, which neither vary with time nor are
 # masked: compared exactly, not only by shape.
 _COMPARED_BY_VALUE = frozenset(
@@ -176,6 +175,7 @@ _COMPARED_BY_VALUE = frozenset(
         "config/user-max-charge-current",
         "connection/backed-up",
         "connection/connection-point",
+        "connection/count",
         "connection/feeds-role",
         "connection/overcurrent-protection",
         "connection/service-rating",
@@ -291,13 +291,10 @@ def _device_differences(captured: Device, published: Device) -> list[str]:
             out.append(f"node {node} type")
         decl_c, decl_p = _declarations(nodes_c[node]), _declarations(nodes_p[node])
         for key in sorted(set(decl_c) ^ set(decl_p)):
-            if f"{node}/{key}" not in _NOT_COMPARED:
-                where = "capture" if key in decl_c else "emitter"
-                out.append(f"{node}/{key}: declared only by the {where}")
+            where = "capture" if key in decl_c else "emitter"
+            out.append(f"{node}/{key}: declared only by the {where}")
         for key in sorted(set(decl_c) & set(decl_p)):
             path = f"{node}/{key}"
-            if path in _NOT_COMPARED:
-                continue
             out.extend(
                 f"{path} {attribute}: {decl_c[key].get(attribute)!r} vs "
                 f"{decl_p[key].get(attribute)!r}"

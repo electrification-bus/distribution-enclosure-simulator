@@ -465,6 +465,7 @@ def _circuit_wire_values(md: dict[str, str]) -> dict[str, str | None]:
         "switch/shared-with-device-ids": shared,
         "connection/feeds-role": _opt_str(md, "feeds-role"),
         "connection/backed-up": _opt_str(md, "backed-up"),
+        "connection/count": _opt_str(md, "count"),
     }
 
 
@@ -474,6 +475,7 @@ def _lugs_wire_values(md: dict[str, str]) -> dict[str, str | None]:
         "connection/backed-up": _opt_str(md, "backed-up"),
         "connection/service-rating": _opt_str(md, "service-rating-a"),
         "connection/overcurrent-protection": _opt_str(md, "overcurrent-protection-a"),
+        "connection/count": _opt_str(md, "count"),
     }
 
 

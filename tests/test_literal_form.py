@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from ebus_panel_sim.exceptions import ProfileValidationError
+from ebus_panel_sim.manifest_physics import WIRE_VALUE_PATHS
 from ebus_panel_sim.wire.literal import LiteralForm, LiteralKind, format_literal
 from ebus_panel_sim.wire.profile_loader import ProfileTable, Variant, load_profiles
 
@@ -50,14 +51,18 @@ def test_format_literal(value: float, form: LiteralForm, literal: str) -> None:
 
 
 def _numeric(variant: Variant) -> dict[tuple[str, str], LiteralForm | None]:
-    """Each integer or float property the variant declares, with its literal form."""
+    """Each integer or float property the variant computes, with its literal form.
+
+    A commissioning number (``WIRE_VALUE_PATHS``) is published as written, so no
+    literal form applies to it."""
     table = load_profiles(variant=variant)
     return {
-        (entity_class, f"{cap_name}/{key}"): prop.literal
+        (entity_class, path): prop.literal
         for entity_class, profile in table.items()
         for cap_name, cap in profile.capabilities.items()
         for key, prop in cap.properties.items()
         if prop.datatype in ("integer", "float")
+        and (path := f"{cap_name}/{key}") not in WIRE_VALUE_PATHS.get(entity_class, frozenset())
     }
 
 
@@ -84,11 +89,10 @@ def test_a_number_without_a_rounding_rule_in_the_captures_is_not_rounded() -> No
 
 def test_an_integer_property_is_written_as_an_integer() -> None:
     table = load_profiles(variant="span")
-    for profile in table.values():
-        for cap in profile.capabilities.values():
-            for prop in cap.properties.values():
-                if prop.datatype == "integer":
-                    assert prop.literal == INT
+    for (entity_class, path), form in _numeric("span").items():
+        cap_name, key = path.split("/", 1)
+        if table[entity_class].capabilities[cap_name].properties[key].datatype == "integer":
+            assert form == INT, (entity_class, path)
 
 
 def test_the_reference_variant_declares_no_literal_form() -> None:

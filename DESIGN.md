@@ -34,6 +34,8 @@ The snapshot is device-frame either way: `EbusBatterySnapshot.active_power_w` is
 
 From release 202645, `span-alpha-test-b2` also declares `connection/connection-point` (`BRANCH` on a branch circuit, `MONITORED` on the `remote-ct`, whose `connection` node holds only that property). It is a profile overlay, `wire/profiles/span-alpha-test-b2-r202645/`, which `load_profiles` merges after the variant's own when `ebus_panel_sim.firmware.release_overlays` names it for the panel's release.
 
+Every variant declares `connection/count` on every circuit and lugs device but a `remote-ct`, from the base profiles, on any firmware, and publishes it only where a definition commissions `count`, verbatim like the other commissioning facts.
+
 ## Native devices
 
 Two device classes are not pure publishers: their behaviour runs inside the emitter.

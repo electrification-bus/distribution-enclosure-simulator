@@ -35,6 +35,7 @@ devices:
   metadata:
     direction: upstream
     service-rating-a: '800'
+    count: '2'
 - class: circuit
   id: circuit-1
   name: Living room, Primary bedroom / Lights

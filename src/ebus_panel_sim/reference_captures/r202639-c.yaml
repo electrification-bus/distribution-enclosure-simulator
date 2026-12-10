@@ -128,6 +128,7 @@ devices:
     relay-behavior: non-controllable
     nominal-voltage: '240.0'
     protection-functions: OVERCURRENT
+    count: '1'
     pcs-priority: '232'
     initial-consumed-wh: '139893.5'
     initial-produced-wh: '159710.3'
