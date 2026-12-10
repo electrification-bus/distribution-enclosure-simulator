@@ -283,8 +283,9 @@ class Emitter:
         # variant="span" (default) publishes the SPAN-faithful surface (status
         # diagnostics, read-only shed/policy, the legacy evse config);
         # "span-alpha-test-b2" layers on it site, busbar and frequency properties,
-        # commissioning facts and a meter-only circuit device; "reference" is the
-        # vendor-neutral spec-conformant tree.
+        # commissioning facts beyond connection/count (which every variant declares)
+        # and a meter-only circuit device; "reference" is the vendor-neutral
+        # spec-conformant tree.
         self._variant = variant
         if variant == "span-alpha-test-b2" and manifest.of_class("pv"):
             raise ManifestValidationError(

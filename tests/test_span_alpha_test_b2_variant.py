@@ -162,7 +162,9 @@ def test_commissioning_values_are_published_as_written(rec: PahoRecorder) -> Non
     assert "ebus/5/abc-123/info/locality" not in retained
 
 
-def test_the_span_variant_ignores_the_commissioning_keys(rec: PahoRecorder) -> None:
+def test_the_span_variant_ignores_the_commissioning_keys_it_does_not_declare(
+    rec: PahoRecorder,
+) -> None:
     _started(rec, _variant_manifest(), variant="span")
     assert "ebus/5/abc-123/info/name" not in rec.retained
     assert "ebus/5/solar/connection/feeds-role" not in rec.retained

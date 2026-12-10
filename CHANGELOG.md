@@ -4,7 +4,8 @@
 
 ### Added
 
-- **Circuits and lugs declare `connection/count`, and publish it where a definition commissions `count`**, as SPAN firmware does; `panel-sim-capture` reads it back, and the reference-capture fidelity test compares it by value.
+- **Circuits and lugs declare `connection/count` under every variant, and publish it where a definition commissions `count`**, as SPAN firmware does; `panel-sim-capture` reads it back, and the reference-capture fidelity test compares it by value.
+- The reference captures `r202639-c`, `r202639-d` and `r202639-f` now publish `connection/count` `1`, and `r202645-g` publishes `2`, as their trees do.
 
 ## [0.11.0] - 2026-11-19
 

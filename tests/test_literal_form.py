@@ -66,7 +66,7 @@ def _numeric(variant: Variant) -> dict[tuple[str, str], LiteralForm | None]:
     }
 
 
-def test_every_number_the_span_variant_publishes_has_a_literal_form() -> None:
+def test_every_number_the_span_variant_computes_has_a_literal_form() -> None:
     # The span variant publishes no remote-ct: the emitter rejects one.
     missing = sorted(
         key for key, form in _numeric("span").items() if form is None and key[0] != "remote-ct"
