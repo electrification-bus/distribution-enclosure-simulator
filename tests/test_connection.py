@@ -124,7 +124,9 @@ def _started(rec: PahoRecorder, manifest: DeviceManifest | None = None) -> dict[
         max_charge_w=3500.0,
         max_discharge_w=3500.0,
     )
-    em = Emitter(manifest or _manifest(), SetterRegistry(), bess_configs=(cfg,))
+    em = Emitter(
+        manifest if manifest is not None else _manifest(), SetterRegistry(), bess_configs=(cfg,)
+    )
     em.start()
     em.publish_tick(
         TickInputs(

@@ -30,7 +30,7 @@ from ebus_panel_sim.wire.literal import LiteralForm
 from ebus_panel_sim.wire.profile_loader import load_profiles
 
 from .conftest import PahoRecorder
-from .test_connection import _manifest
+from .test_connection import _manifest, _with_metadata
 
 _ADDED_CIRCUIT_PROPS = (
     "info/tags",
@@ -199,7 +199,7 @@ def test_a_commissioning_number_not_in_a_wire_literal_shape_is_rejected(
     """A panel writes ASCII digits only, and never an exponent, a plus sign, a
     digit separator, padding, a bare point or negative zero, so a definition may
     not either."""
-    manifest = _with(_variant_manifest(), instance, **{key: raw})
+    manifest = _with_metadata(_variant_manifest(), instance, **{key: raw})
     with pytest.raises(ManifestValidationError, match=key.removesuffix("-a")):
         Emitter(manifest, SetterRegistry(), variant="span-alpha-test-b2")
 
@@ -208,7 +208,7 @@ def test_a_commissioning_number_not_in_a_wire_literal_shape_is_rejected(
 def test_a_commissioning_number_in_a_wire_shape_is_published_as_written(
     rec: PahoRecorder, raw: str
 ) -> None:
-    _started(rec, _with(_variant_manifest(), "abc-123", latitude=raw))
+    _started(rec, _with_metadata(_variant_manifest(), "abc-123", latitude=raw))
     assert rec.retained["ebus/5/abc-123/info/latitude"] == raw
 
 
@@ -357,27 +357,15 @@ def test_a_loads_only_span_panel_publishes_all_four(rec: PahoRecorder) -> None:
     assert flows == {"pv", "battery", "grid", "site"}
 
 
-def _with(manifest: DeviceManifest, instance_id: str, **md: str) -> DeviceManifest:
-    return DeviceManifest(
-        instances=tuple(
-            DeviceInstance(
-                i.entity_class,
-                i.instance_id,
-                i.display_name,
-                {**i.metadata, **md} if i.instance_id == instance_id else i.metadata,
-            )
-            for i in manifest.instances
-        )
-    )
-
-
 @pytest.mark.parametrize(
     ("variant", "requester"), [("span-alpha-test-b2", "NONE"), ("span", "CONFIGURATION")]
 )
 def test_a_locked_relay_reports_none_at_rest_under_the_variant(
     rec: PahoRecorder, variant: Variant, requester: str
 ) -> None:
-    manifest = _with(_variant_manifest(), "solar", **{"relay-behavior": "non-controllable"})
+    manifest = _with_metadata(
+        _variant_manifest(), "solar", **{"relay-behavior": "non-controllable"}
+    )
     _started(rec, manifest, variant=variant)
     assert rec.retained["ebus/5/solar/switch/relay-controllable"] == "false"
     assert rec.retained["ebus/5/solar/switch/relay-requester"] == requester
@@ -459,7 +447,7 @@ def test_an_unknown_link_refuses_an_assertion_but_holds_off_the_clear(
 
 
 def test_a_commissioned_system_circuit_is_rejected() -> None:
-    manifest = _with(
+    manifest = _with_metadata(
         _variant_manifest(), "solar", **{"commissioned-system": "pv", "default-priority": "NEVER"}
     )
     with pytest.raises(ManifestValidationError, match="no commissioned-system circuits"):
@@ -470,7 +458,9 @@ def test_a_commissioned_system_circuit_is_rejected() -> None:
 def test_a_locked_relay_locks_the_priority_only_under_the_variant(
     rec: PahoRecorder, variant: Variant, settable: bool
 ) -> None:
-    manifest = _with(_variant_manifest(), "solar", **{"relay-behavior": "non-controllable"})
+    manifest = _with_metadata(
+        _variant_manifest(), "solar", **{"relay-behavior": "non-controllable"}
+    )
     setters = SetterRegistry()
     em = Emitter(manifest, setters, variant=variant)
     em.start()
@@ -580,7 +570,7 @@ def _solar_and_other_generation() -> DeviceManifest:
     """The loads-only site with its SOLAR circuit, plus a second circuit that also
     reads negative but has no solar role."""
     manifest = _loads_only(solar=True)
-    return _with(manifest, "kitchen", **{"feeds-role": "LOADS"})
+    return _with_metadata(manifest, "kitchen", **{"feeds-role": "LOADS"})
 
 
 @pytest.mark.spec_only
@@ -636,7 +626,7 @@ def test_a_battery_breaker_counts_toward_battery_not_site(
     """Under the variant, site is the load circuits alone: a breaker that feeds the
     battery carries the battery's power, which the battery's flow reports. The span
     variant counts it as load. The flows balance either way."""
-    manifest = _with(
+    manifest = _with_metadata(
         _variant_manifest(), "abc-123-bess", feed="kitchen", **{"relative-position": "IN_PANEL"}
     )
     manifest = DeviceManifest(
@@ -675,7 +665,7 @@ def _role_site(role: str | None) -> DeviceManifest:
     manifest = _loads_only(solar=True)
     if role is None:
         return manifest
-    return _with(manifest, "kitchen", **{"feeds-role": role})
+    return _with_metadata(manifest, "kitchen", **{"feeds-role": role})
 
 
 def _role_flows(manifest: DeviceManifest) -> EbusPanelPowerFlows:
@@ -722,7 +712,9 @@ def test_a_circuit_feeding_the_span_drive_counts_toward_site_whatever_its_role(
     manifest = DeviceManifest(
         instances=tuple(
             i
-            for i in _with(_variant_manifest(), "ev", **{"feeds-role": "GENERATOR"}).instances
+            for i in _with_metadata(
+                _variant_manifest(), "ev", **{"feeds-role": "GENERATOR"}
+            ).instances
             if i.entity_class != "pv"
         )
     )

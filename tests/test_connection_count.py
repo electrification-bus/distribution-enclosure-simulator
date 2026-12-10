@@ -13,6 +13,7 @@ import pytest
 
 from ebus_panel_sim import (
     DeviceInstance,
+    DeviceManifest,
     Emitter,
     ManifestValidationError,
     PanelDefinition,
@@ -23,7 +24,7 @@ from ebus_panel_sim import (
 from ebus_panel_sim.capture import definition_from_tree
 
 from .conftest import PahoRecorder
-from .test_connection import _with_metadata
+from .test_connection import _manifest, _with_metadata
 from .test_span_alpha_test_b2_variant import _started, _variant_manifest
 
 _CIRCUIT_TOPIC = "ebus/5/kitchen"
@@ -65,7 +66,7 @@ def test_a_commissioned_count_is_published_on_lugs(rec: PahoRecorder) -> None:
         "name": "Number of physical units aggregated up/downstream",
         "datatype": "integer",
     }
-    assert "ebus/5/lugs-downstream/connection/count" not in rec.retained
+    assert _published_to(rec, "ebus/5/lugs-downstream/connection/count") == []
 
 
 def test_a_zero_count_is_published(rec: PahoRecorder) -> None:
@@ -100,6 +101,20 @@ def test_the_span_variant_declares_count_unvalued_on_every_circuit_and_lugs(
         for i in definition.manifest.instances
         if i.entity_class in ("circuit", "lugs")
     ]
+    assert devices
+    for device_id in devices:
+        assert "count" in _declared(rec, f"ebus/5/{device_id}"), device_id
+    assert not any(topic.endswith("/connection/count") for topic, *_ in rec.published)
+
+
+def test_the_reference_variant_declares_count_on_every_circuit_and_lugs(
+    rec: PahoRecorder,
+) -> None:
+    manifest = DeviceManifest(
+        instances=tuple(i for i in _manifest().instances if i.entity_class != "pv")
+    )
+    _started(rec, manifest, variant="reference")
+    devices = [i.instance_id for i in manifest.instances if i.entity_class in ("circuit", "lugs")]
     assert devices
     for device_id in devices:
         assert "count" in _declared(rec, f"ebus/5/{device_id}"), device_id
