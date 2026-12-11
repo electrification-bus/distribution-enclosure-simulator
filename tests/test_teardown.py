@@ -13,10 +13,16 @@ late-joining consumer sees, rather than the mechanism.
 
 from __future__ import annotations
 
-from ebus_panel_sim import Emitter
+import logging
+from unittest.mock import MagicMock
+
+import pytest
+
+from ebus_panel_sim import Emitter, TickInputs
+from ebus_panel_sim.emitter import _clear_flush_timeout_s
 from ebus_panel_sim.wire.set_router import SetterRegistry
 
-from .conftest import PahoRecorder
+from .conftest import PahoRecorder, effective_retained
 from .test_emitter_public_surface import _manifest
 
 ROOT_STATE = "ebus/5/p1/$state"
@@ -26,6 +32,78 @@ def _started() -> Emitter:
     emitter = Emitter(_manifest(), SetterRegistry())
     emitter.start()
     return emitter
+
+
+class _QueuedBroker:
+    """The mocked paho client as a queue in front of a broker.
+
+    ``PahoRecorder`` records at ``publish()``, which is where a message joins paho's
+    outgoing queue, not where it reaches the broker. paho sends that queue in order
+    and keeps a QoS 2 message unpublished until its PUBCOMP, so waiting on one
+    message returns only once every message queued ahead of it has landed. A clean
+    DISCONNECT drops whatever is still queued. This models exactly that, so a test
+    can see what a broker holds after a teardown, not what was handed to paho."""
+
+    def __init__(self, paho: MagicMock) -> None:
+        self._queued: list[tuple[str, str, int, bool]] = []
+        self._landed = 0
+        self._delivering = True
+        self.flush_timeouts: list[float | None] = []
+        paho.publish.side_effect = self._publish
+        paho.disconnect.side_effect = self._disconnect
+
+    def _publish(self, topic: str, payload: str, qos: int, retain: bool) -> _MessageInfo:
+        self._queued.append((topic, payload, qos, retain))
+        return _MessageInfo(self, len(self._queued))
+
+    def _disconnect(self) -> None:
+        self._delivering = False
+
+    def wait_through(self, position: int, timeout: float | None) -> None:
+        self.flush_timeouts.append(timeout)
+        if self._delivering:
+            self._landed = max(self._landed, position)
+
+    def has_landed(self, position: int) -> bool:
+        return position <= self._landed
+
+    def land_everything_queued(self) -> None:
+        """The network catching up, as it does between ticks of a live tree."""
+        self._landed = len(self._queued)
+
+    def stall(self) -> None:
+        """A broker that has stopped acknowledging: nothing more lands."""
+        self._delivering = False
+
+    @property
+    def retained(self) -> dict[str, str]:
+        return effective_retained(self._queued[: self._landed])
+
+
+class _MessageInfo:
+    """paho's ``MQTTMessageInfo`` for one message in a ``_QueuedBroker``."""
+
+    rc = 0
+
+    def __init__(self, broker: _QueuedBroker, position: int) -> None:
+        self._broker = broker
+        self._position = position
+
+    def wait_for_publish(self, timeout: float | None = None) -> None:
+        self._broker.wait_through(self._position, timeout)
+
+    def is_published(self) -> bool:
+        return self._broker.has_landed(self._position)
+
+
+def _live_tree(mock_paho: MagicMock) -> tuple[Emitter, _QueuedBroker]:
+    """A started emitter whose tree and first tick have all reached the broker."""
+    broker = _QueuedBroker(mock_paho)
+    emitter = _started()
+    emitter.publish_tick(TickInputs(current_time=0.0, grid_online=True, circuits={"c1": 200.0}))
+    broker.land_everything_queued()
+    assert broker.retained, "the tree never reached the broker"
+    return emitter, broker
 
 
 def test_ungraceful_stop_leaves_the_root_lost(rec: PahoRecorder) -> None:
@@ -139,3 +217,48 @@ def test_clear_retained_leaves_nothing_retained(rec: PahoRecorder) -> None:
     ``$description``."""
     _started().stop(clear_retained=True)
     assert rec.retained == {}
+
+
+def test_clear_retained_lands_every_clear_before_disconnecting(mock_paho: MagicMock) -> None:
+    """The clears go out at QoS 2 through paho's queue, and the teardown closes the
+    connection cleanly, which drops whatever is still queued. Unless the stop waits
+    for the queue to drain, a broker keeps most of the tree retained on ``ready``."""
+    emitter, broker = _live_tree(mock_paho)
+    emitter.stop(clear_retained=True)
+    mock_paho.disconnect.assert_called_once()
+    assert broker.retained == {}
+
+
+def test_clear_retained_waits_longer_for_a_larger_tree(
+    mock_paho: MagicMock, rec: PahoRecorder
+) -> None:
+    """The wait is sized from the topics the stop actually clears, so a full panel
+    on a remote broker is not cut off at a bound meant for one message."""
+    emitter, broker = _live_tree(mock_paho)
+    rec.reset()
+    emitter.stop(clear_retained=True)
+    cleared = [t for (t, d, _q, r) in rec.published if d == "" and r]
+    assert broker.flush_timeouts == [_clear_flush_timeout_s(len(cleared), qos=2)]
+    assert _clear_flush_timeout_s(len(cleared), qos=2) > 1.0
+
+
+def test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land(
+    mock_paho: MagicMock, rec: PahoRecorder, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A broker that stops acknowledging must not hang the stop or raise from it:
+    the stop says how many clears it could not confirm and closes the connection
+    anyway."""
+    emitter, broker = _live_tree(mock_paho)
+    broker.stall()
+    rec.reset()
+    with caplog.at_level(logging.WARNING, logger="ebus_panel_sim.emitter"):
+        emitter.stop(clear_retained=True)
+    cleared = [t for (t, d, _q, r) in rec.published if d == "" and r]
+    warnings = [
+        r.getMessage()
+        for r in caplog.records
+        if r.name == "ebus_panel_sim.emitter" and r.levelno == logging.WARNING
+    ]
+    assert len(warnings) == 1, caplog.text
+    assert f"the tree's {len(cleared)} retained clears" in warnings[0]
+    mock_paho.disconnect.assert_called_once()
