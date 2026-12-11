@@ -14,9 +14,10 @@ late-joining consumer sees, rather than the mechanism.
 from __future__ import annotations
 
 import logging
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
+from ebus_mqtt_client import MqttClient
 
 from ebus_panel_sim import Emitter, TickInputs
 from ebus_panel_sim.emitter import _clear_flush_timeout_s
@@ -229,25 +230,37 @@ def test_clear_retained_lands_every_clear_before_disconnecting(mock_paho: MagicM
     assert broker.retained == {}
 
 
-def test_clear_retained_waits_longer_for_a_larger_tree(
+def test_clear_retained_sizes_its_wait_from_the_topics_it_clears(
     mock_paho: MagicMock, rec: PahoRecorder
 ) -> None:
-    """The wait is sized from the topics the stop actually clears, so a full panel
-    on a remote broker is not cut off at a bound meant for one message."""
+    """The one flush waits for as many topics as the stop actually clears, the
+    flush's own re-clear of the root's ``$state`` included."""
     emitter, broker = _live_tree(mock_paho)
     rec.reset()
     emitter.stop(clear_retained=True)
     cleared = [t for (t, d, _q, r) in rec.published if d == "" and r]
     assert broker.flush_timeouts == [_clear_flush_timeout_s(len(cleared), qos=2)]
-    assert _clear_flush_timeout_s(len(cleared), qos=2) > 1.0
+
+
+def test_the_clear_flush_timeout_grows_with_the_tree_and_its_qos() -> None:
+    """A full panel on a remote broker must not be cut off at a bound meant for one
+    message. paho keeps 20 messages in flight, and each takes ``qos`` round trips,
+    budgeted at 250 ms each, on top of the SDK's one-message floor of 1 s."""
+    assert _clear_flush_timeout_s(343, qos=2) == 10.0
+    for qos in (1, 2):
+        assert _clear_flush_timeout_s(21, qos=qos) == _clear_flush_timeout_s(40, qos=qos)
+        step = _clear_flush_timeout_s(41, qos=qos) - _clear_flush_timeout_s(40, qos=qos)
+        assert step == qos * 0.25
+    assert _clear_flush_timeout_s(1, qos=0) == 1.0
+    assert _clear_flush_timeout_s(343, qos=0) == 1.0
 
 
 def test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land(
     mock_paho: MagicMock, rec: PahoRecorder, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A broker that stops acknowledging must not hang the stop or raise from it:
-    the stop says how many clears it could not confirm and closes the connection
-    anyway."""
+    the stop says how many of the tree's clears it could not confirm, not counting
+    the flush's own re-clear, and closes the connection anyway."""
     emitter, broker = _live_tree(mock_paho)
     broker.stall()
     rec.reset()
@@ -260,5 +273,25 @@ def test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land(
         if r.name == "ebus_panel_sim.emitter" and r.levelno == logging.WARNING
     ]
     assert len(warnings) == 1, caplog.text
-    assert f"the tree's {len(cleared)} retained clears" in warnings[0]
+    assert f"did not confirm the tree's {len(cleared) - 1} retained clears" in warnings[0]
     mock_paho.disconnect.assert_called_once()
+
+
+def test_clear_retained_never_flushes_an_injected_client_that_is_itself_an_mqtt_client() -> None:
+    """The clear path's twin of the ownership test in ``test_byo_transport.py``.
+
+    A caller may inject an ``MqttClient`` they pump on their own event loop with
+    ``asyncio_driver``. Flushing it would block on ``wait_for_publish`` the very
+    thread that has to send the clears, so the stop would sit out the whole
+    timeout and leave the tree retained. Only a client the emitter built is
+    flushed or stopped; the caller drains and closes their own."""
+    client = MqttClient.from_config({"host": "localhost", "port": 1883}, client_id="caller-owned")
+    emitter = Emitter(_manifest(), SetterRegistry(), mqttc=client)
+    emitter.start()
+    with (
+        patch.object(client, "publish_and_flush") as flush,
+        patch.object(client, "stop") as stop,
+    ):
+        emitter.stop(clear_retained=True)
+    flush.assert_not_called()
+    stop.assert_not_called()
