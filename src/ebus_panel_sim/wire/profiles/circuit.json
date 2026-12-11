@@ -78,6 +78,9 @@
         },
         "feeds-device-status": {
           "name": "Panel's view of comm health to the downstream device"
+        },
+        "count": {
+          "name": "Number of physical units aggregated downstream (e.g. microinverters, packs)"
         }
       }
     }

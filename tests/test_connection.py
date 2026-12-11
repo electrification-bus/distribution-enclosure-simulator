@@ -102,14 +102,31 @@ def _manifest() -> DeviceManifest:
     )
 
 
-def _started(rec: PahoRecorder) -> dict[str, str]:
+def _with_metadata(manifest: DeviceManifest, instance_id: str, **md: str) -> DeviceManifest:
+    """``manifest`` with ``md`` added to the metadata of ``instance_id``."""
+    return DeviceManifest(
+        instances=tuple(
+            DeviceInstance(
+                i.entity_class,
+                i.instance_id,
+                i.display_name,
+                {**i.metadata, **md} if i.instance_id == instance_id else i.metadata,
+            )
+            for i in manifest.instances
+        )
+    )
+
+
+def _started(rec: PahoRecorder, manifest: DeviceManifest | None = None) -> dict[str, str]:
     cfg = BESSConfig(
         instance_id="abc-123-bess",
         nameplate_capacity_kwh=13.5,
         max_charge_w=3500.0,
         max_discharge_w=3500.0,
     )
-    em = Emitter(_manifest(), SetterRegistry(), bess_configs=(cfg,))
+    em = Emitter(
+        manifest if manifest is not None else _manifest(), SetterRegistry(), bess_configs=(cfg,)
+    )
     em.start()
     em.publish_tick(
         TickInputs(
@@ -153,17 +170,17 @@ def test_connection_is_absent_where_there_is_no_edge(rec: PahoRecorder) -> None:
 
 
 def test_every_declared_connection_property_can_be_published(rec: PahoRecorder) -> None:
-    """A device that has a connection edge publishes every ``connection``
-    property its own ``$description`` declares.
+    """A device that has a connection edge, and whose definition commissions its
+    ``count``, publishes every ``connection`` property its own ``$description``
+    declares.
 
-    ``connection/count`` failed this. It was declared by every circuit and both
-    lugs devices, and the snapshot fields behind it (``feeds_count``,
-    ``connection_count``) were never assigned by any code path -- so it was
-    unpublishable by construction, and a consumer reading the description waited
-    for a value that could not arrive. The catalog scopes ``count`` to a node that
-    "aggregates multiple physical units behind a *single* connection point"; this
-    emitter models each DER as its own device and aggregates nothing, so the
-    property is not merely unpopulated, it has nothing to describe.
+    ``connection/count`` once failed this: every circuit and both lugs devices
+    declared it, and no code path could fill it, so a consumer reading the
+    description waited for a value that could not arrive. It is now a
+    commissioning fact, as SPAN firmware publishes it: declared on every circuit
+    and lugs device, and valued from a definition's ``count`` key, so it is
+    commissioned here on the circuits asserted. Without the key it stays declared
+    and unvalued, as the panel leaves it (``test_connection_count.py``).
 
     Asserted against circuits that DO have an edge, because absence is meaningful
     elsewhere -- a circuit feeding nothing correctly publishes none of these (see
@@ -171,15 +188,19 @@ def test_every_declared_connection_property_can_be_published(rec: PahoRecorder) 
 
     Lugs are deliberately not asserted this way. They declare ``feeds-device-*``
     as well as ``fed-by-device-*``, and nothing assigns the former: the lugs
-    snapshot sets only the fed-by triple. That is the same defect as ``count``,
+    snapshot sets only the fed-by triple. That is the defect ``count`` once had,
     but it is not the same decision -- a downstream lugs feeding a subpanel is a
     real topology, so the fix could as easily be to populate it as to stop
     declaring it. Raised upstream rather than settled here, and left out of this
     assertion instead of being written in as expected.
     """
-    retained = _started(rec)
+    counted = ("solar", "ev")
+    manifest = _manifest()
+    for device_id in counted:
+        manifest = _with_metadata(manifest, device_id, count="1")
+    retained = _started(rec, manifest)
 
-    for device_id in ("solar", "ev"):
+    for device_id in counted:
         description = json.loads(retained[f"ebus/5/{device_id}/$description"])
         declared = set(description["nodes"]["connection"]["properties"])
         published = {
@@ -191,11 +212,14 @@ def test_every_declared_connection_property_can_be_published(rec: PahoRecorder) 
             f"{device_id}: declared-but-unpublished {declared - published}"
         )
 
-    # No device declares it anywhere, which is the part `count` failed: every
-    # circuit and both lugs carried it, and no configuration could fill it.
+    # Every circuit and lugs device declares it, and no other device does.
+    declaring = {"energy.ebus.device.circuit", "energy.ebus.device.lugs"}
+    types: set[str] = set()
     for topic, payload in retained.items():
         if topic.endswith("/$description"):
-            nodes = json.loads(payload).get("nodes", {})
-            connection = nodes.get("connection")
-            if connection is not None:
-                assert "count" not in connection["properties"], topic
+            description = json.loads(payload)
+            types.add(description["type"])
+            connection = description.get("nodes", {}).get("connection", {})
+            declares_count = "count" in connection.get("properties", {})
+            assert declares_count is (description["type"] in declaring), topic
+    assert declaring < types

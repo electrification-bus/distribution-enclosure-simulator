@@ -148,6 +148,7 @@ devices:
     dedicated: 'true'
     nominal-voltage: '240.0'
     protection-functions: OVERCURRENT
+    count: '1'
     pcs-priority: '3'
     initial-consumed-wh: '965.9'
     initial-produced-wh: '384.8'
