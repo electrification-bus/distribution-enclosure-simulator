@@ -67,6 +67,7 @@ from ebus_panel_sim.snapshot import (
 )
 from ebus_panel_sim.tick_inputs import BESSCommunication, TickInputs
 from ebus_panel_sim.wire._sdk_seam import (
+    MqttClient,
     MqttDeviceTransport,
     owned_client,
     will_for_root_id,
@@ -101,6 +102,24 @@ _NOMINAL_FREQUENCY_HZ = 60.0
 # what the specification says, so it keeps its own value.
 _SPAN_UNCONFIGURED_REQUESTED_IMPORT_LIMIT_A: Final = 200.0
 _REFERENCE_REQUESTED_IMPORT_LIMIT_A: Final = 0.0
+# paho's default max_inflight_messages, which ebus-mqtt-client leaves as it is.
+_PAHO_INFLIGHT_WINDOW: Final = 20
+_BROKER_ROUND_TRIP_BUDGET_S: Final = 0.25
+# The SDK's own bound for flushing one message (Device.stop's flush_timeout).
+_FLUSH_FLOOR_S: Final = 1.0
+
+
+def _clear_flush_timeout_s(topics: int, *, qos: int) -> float:
+    """How long ``stop(clear_retained=True)`` waits for its clears to reach the broker.
+
+    paho keeps at most 20 messages in flight and queues the rest, and each message
+    takes ``qos`` round trips to acknowledge: none at QoS 0, PUBACK at 1, PUBREC
+    then PUBCOMP at 2. So ``topics`` messages need at most ceil(topics / 20) windows
+    of ``qos`` round trips each, budgeted at 250 ms a round trip for a broker across
+    a slow link, on top of the one-message floor. A full panel at QoS 2 (about 340
+    topics) gets 10 s; a local broker clears it in milliseconds."""
+    windows = math.ceil(topics / _PAHO_INFLIGHT_WINDOW)
+    return _FLUSH_FLOOR_S + windows * qos * _BROKER_ROUND_TRIP_BUDGET_S
 
 
 def _busbar_current(site_w: float, service_voltage_v: float) -> float | None:
@@ -755,18 +774,19 @@ class Emitter:
         ``ready``, deterministically. There is nothing to await: letting the loop
         turn once before you close the client is the whole remedy.
 
-        ``clear_retained`` additionally clears every device's retained values +
-        ``$description`` before disconnecting, for a clean-slate re-run. It
-        applies to the graceful path only, since a producer that died clears
-        nothing."""
+        ``clear_retained`` instead removes the whole tree before disconnecting,
+        for a clean-slate re-run: each device's ``$state`` is cleared before its
+        ``$description`` and values (Homie 5 device removal), leaves first, and no
+        ``disconnected`` follows, since that would leave a ``$state`` with no
+        ``$description``. It applies to the graceful path only, since a producer
+        that died clears nothing. With ``mqtt_cfg=`` it waits for the broker to
+        confirm the clears before disconnecting, bounded by a timeout sized to the
+        tree (about 10 s for a full panel at QoS 2), and logs a warning if they are
+        not confirmed in time. On an injected transport the clears are queued on
+        the caller's loop, like the ``lost`` above: let the loop drain them before
+        you close the client."""
         if not graceful:
-            # Only ever stop a client this emitter had built for it. Stopping an
-            # injected one would tear down a connection the caller owns and may
-            # be using for other things. Ownership is what decides, not the type:
-            # an injected client can itself be an ``MqttClient`` (a caller driving
-            # one on its own event loop via ``asyncio_driver``), so the narrowing
-            # below only makes the ``stop()`` call well-typed.
-            client = owned_client(self._root.mqttc) if self._owns_client else None
+            client = self._owned_client()
             # Before the stop, not after: an owned client's connection is gone
             # once it returns. ``declare_lost`` handles the ownership split
             # itself — flushed on a client the SDK owns, queued on the caller's
@@ -777,9 +797,59 @@ class Emitter:
                 client.stop()
             return
         if clear_retained:
-            for device in self._graph.devices.values():
-                device.delete_all_from_mqtt()
+            self._remove_tree()
+            return
         self._root.stop()
+
+    def _owned_client(self) -> MqttClient | None:
+        """The client this emitter had built, which only it may flush or stop.
+
+        Stopping an injected client would tear down a connection the caller owns
+        and may be using for other things, and flushing one blocks the thread that
+        has to send. Ownership is what decides, not the type: an injected client
+        can itself be an ``MqttClient`` (a caller driving one on its own event loop
+        via ``asyncio_driver``), so ``owned_client``'s narrowing only makes the
+        calls on it well-typed."""
+        return owned_client(self._root.mqttc) if self._owns_client else None
+
+    def _remove_tree(self) -> None:
+        """Clear every retained topic of the tree, then tear down without announcing.
+
+        ``Device.delete()`` queues its clears on paho at the tree's QoS, and the
+        clean DISCONNECT that ``stop()`` sends drops whatever is still queued behind
+        paho's in-flight window: measured against mosquitto, at most 32 of a
+        342-topic tree's clears landed. On a client the emitter owns, one more
+        clear is published and flushed after them. paho sends in order and holds a
+        QoS 2 message until its PUBCOMP, so on a broker that acknowledges in order
+        that flush returns only once every clear ahead of it has been applied. An
+        injected client is the caller's to drain."""
+        client = self._owned_client()
+        # The flush re-clears the root's $state, which delete() cleared first. The
+        # retained store is unchanged, but live subscribers see a second empty
+        # $state, which a controller takes as the removal it already saw; an empty
+        # $description there can log a parse error. The topic is the SDK's, as
+        # declare_lost's is.
+        will: dict[str, str] = self._root.will()
+        # delete() clears each device's $state and $description and every property
+        # value it ever published.
+        clears = 2 * len(self._graph.devices) + sum(
+            1 for prop in self._graph.properties.values() if prop.was_ever_published()
+        )
+        self._root.delete()
+        if client is not None:
+            qos = self._root.qos
+            timeout_s = _clear_flush_timeout_s(clears + 1, qos=qos)
+            if not client.publish_and_flush(
+                will["topic"], "", qos=qos, retain=True, timeout=timeout_s
+            ):
+                _LOG.warning(
+                    "Emitter.stop(clear_retained=True): the broker did not confirm the tree's "
+                    "%d retained clears (not connected, or no answer within %.1fs); some may "
+                    "still be retained there",
+                    clears,
+                    timeout_s,
+                )
+        self._root.stop(announce=False)
 
     def update_bess_config(self, config: BESSConfig) -> None:
         """Replace (or add) a BESS device's configuration keyed by

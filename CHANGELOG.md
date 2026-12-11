@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+`Emitter.stop(clear_retained=True)` removes each device the Homie 5 way, clearing its `$state` before its `$description` and values, and no longer publishes `$state` `disconnected` afterwards ([#88](https://github.com/electrification-bus/distribution-enclosure-simulator/issues/88)). It cleared each `$description` while the device's `$state` was still retained, which a controller logs as a malformed description (electrification-bus/python-sdk#123), and left the root on a `$state` with no `$description`. With `mqtt_cfg=`, it now waits for the broker to confirm the clears before disconnecting, bounded by a timeout sized to the tree, and logs a warning if they are not confirmed in time.
+
 ### Added
 
 - **Circuits and lugs declare `connection/count` under every variant, and publish it where a definition commissions `count`**, as SPAN firmware does; `panel-sim-capture` reads it back, and the reference-capture fidelity test compares it by value.

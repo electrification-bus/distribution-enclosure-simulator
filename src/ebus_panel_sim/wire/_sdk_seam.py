@@ -18,9 +18,11 @@ from ebus_sdk import (
     Unit,
 )
 
-# Re-exported so ``emitter.py`` can name the injection point's type without
-# importing ebus_sdk itself, which is the property this seam exists to preserve.
+# Re-exported so ``emitter.py`` can name the injection point's type, and the
+# owned client's, without importing ebus_sdk itself, which is the property this
+# seam exists to preserve.
 __all__ = [
+    "MqttClient",
     "MqttDeviceTransport",
     "make_property",
     "owned_client",
