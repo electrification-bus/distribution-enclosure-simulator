@@ -378,7 +378,10 @@ def definition_from_tree(
     Each device's ``unvalued`` list is minimal: the definition is republished once
     without the lists, driven by one tick sampled from the tree, and a path the
     emitter leaves unvalued anyway is implied and dropped. A definition the emitter
-    refuses raises ``CaptureError``.
+    refuses raises ``CaptureError``, except one with a circuit role
+    ``span-alpha-test-b2`` cannot book, which returns with a note and its lists
+    untrimmed: that definition is returned before the republish, so the emitter's
+    own ``ManifestValidationError`` reaches a caller that loads it.
 
     A circuit's ``shared-with-device-ids`` keeps only the other circuits in the
     tree, each entry noted that is dropped. Where the variant publishes a
@@ -577,7 +580,8 @@ def ticks_from_samples(
       sharing a breaker with a load: ``power-flows/pv`` and ``site`` each take half
       the net reading, and the lugs and busbar follow them;
     - a tandem-quad: its meter reads the mean of its two spaces instead of the
-      larger, as little as half, and the lugs' legs move;
+      larger, down to as little as nothing where its circuits draw opposite ways,
+      and the lugs' legs move;
     - an EVSE fed by a circuit on a shared breaker draws that circuit's share;
     - a battery's circuit on a shared breaker is left out, as every battery
       circuit is, so the others' shares carry the battery's flow, which its

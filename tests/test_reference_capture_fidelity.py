@@ -4,7 +4,7 @@ Each ``r202639-<handle>`` reference capture (``load_reference_capture``) but one
 is a masked tree of a SPAN panel on ``spanos3/r202639/03`` with the definition and
 the 60 one-second ticks recorded with it. ``r202639-f``, a panel on
 ``spanos3/r202639/04`` whose solar is DC-coupled into its battery's inverter, is
-the tree alone. The three MAIN 32 captures are held to the same bar:
+the tree alone. The MAIN 32 captures are held to the same bar:
 ``main32_r202639`` and ``main32_r202639-upstream-pv`` (its PV inverters and
 battery upstream of the panel) with their definitions and ticks, and the r202633
 capture ``main32_r202633``, which has neither. So are the ``spanos3/r202645``
