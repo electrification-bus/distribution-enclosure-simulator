@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 import warnings
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast, get_args
 
 from ebus_panel_sim.conventions.tab_legs import Leg, legs_for_tabs
 from ebus_panel_sim.exceptions import ManifestValidationError
@@ -28,6 +28,12 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 # Per-entity-class typed views — built once, queried many times.
 # ---------------------------------------------------------------------------
+
+# An `inverter-type`, shared by a battery and a PV inverter: `hybrid` converts
+# both a battery and PV, `ac-coupled` its own source alone. One alias so the two
+# dataclasses and `_inverter_type` cannot drift apart, and so a caller may name
+# the type of either.
+InverterType = Literal["ac-coupled", "hybrid"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,14 +140,17 @@ class BessPhysics:
     # it converts the battery alone. Defaulted, and last, for the reason
     # `CircuitPhysics.never_backup` is: this dataclass is exported, and a caller
     # constructing one by hand predates the field.
-    inverter_type: Literal["ac-coupled", "hybrid"] = "ac-coupled"
+    inverter_type: InverterType = "ac-coupled"
 
 
 @dataclass(frozen=True, slots=True)
 class PvPhysics:
     vendor_name: str
     nominal_power_w: float
-    inverter_type: str  # "hybrid" | "ac-coupled"
+    # As ``BessPhysics.inverter_type``, and the same ``_inverter_type`` builds
+    # both: ``hybrid`` converts both a battery and PV, ``ac-coupled`` its own
+    # source alone.
+    inverter_type: InverterType
     model: str | None
     serial_number: str | None
     firmware_version: str | None
@@ -198,7 +207,7 @@ _VALID_COMMISSIONED_SYSTEMS = frozenset({"pv", "backup"})
 # The lowest user charge-current ceiling an EVSE accepts, in amps.
 EVSE_MIN_CHARGE_CURRENT_A = 6
 _VALID_LUGS_DIRECTIONS = frozenset({"upstream", "downstream"})
-_VALID_INVERTER_TYPES = frozenset({"hybrid", "ac-coupled"})
+_VALID_INVERTER_TYPES = frozenset(get_args(InverterType))
 _VALID_TOPOLOGIES = frozenset({"flat", "parent-child"})
 
 
@@ -731,14 +740,14 @@ def _feed(md: dict[str, str]) -> str | None:
     return _opt_str(md, "feed") or _opt_str(md, "feed-circuit-id")
 
 
-def _inverter_type(raw: str) -> str:
+def _inverter_type(raw: str) -> InverterType:
     """An ``inverter-type`` value, which a PV inverter and a battery share: ``hybrid``
     converts both a battery and PV, ``ac-coupled`` only its own source."""
     if raw not in _VALID_INVERTER_TYPES:
         raise ManifestValidationError(
             f"key 'inverter-type': must be one of {sorted(_VALID_INVERTER_TYPES)}, got {raw!r}"
         )
-    return raw
+    return cast("InverterType", raw)
 
 
 def _parse_bess(inst: DeviceInstance) -> BessPhysics:
