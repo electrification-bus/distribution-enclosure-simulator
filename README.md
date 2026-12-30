@@ -175,7 +175,7 @@ A tick entry's keys are `current_time` and `grid_online` (both required), `circu
 Under a variant whose circuit profile declares both `shared-with-device-ids` lists, a panel publishes a shared breaker's one reading on each of its circuits and nothing of each circuit's own load, so the capture gives each an equal share, of their mean should the readings differ, read a moment apart. The shares add back to the reading, to within float rounding, so the breaker's meter republishes its power and energy, and its current in one space or across two where every circuit on it is two-pole. On a tandem or quad whose circuits book into the same flow, the flows and lugs, which the emitter takes from each circuit's own load, republish too, whichever way each circuit draws, since a leg's currents add with their signs. What depends on how the load divides cannot be reproduced:
 
 - circuits whose roles book them into different flows, such as a SOLAR circuit sharing a breaker with a load: `power-flows/pv` and `power-flows/site` each take half the net reading, and the lugs and busbar follow them;
-- a tandem-quad: its meter reads the mean of its two spaces instead of the larger, as little as half, and the lugs' legs move;
+- a tandem-quad: its meter reads the mean of its two spaces instead of the larger, down to as little as nothing where its circuits draw opposite ways, and the lugs' legs move;
 - an EVSE fed by a circuit on a shared breaker draws that circuit's share, not its own load;
 - a battery's circuit on a shared breaker is left out, as every battery circuit is, so the others' shares carry the battery's flow, which its dispatch counts again.
 

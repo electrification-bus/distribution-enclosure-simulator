@@ -46,9 +46,11 @@ class TickInputs:
     """Single-tick driving signal handed to ``Emitter.publish_tick``.
 
     Fields:
-        current_time:   UNIX epoch seconds. Used by BESS for charge/discharge
-                        window evaluation, by EnergyIntegrator for ``dt``, and
-                        by per-property update timestamps. The producer is
+        current_time:   UNIX epoch seconds. Used by EnergyIntegrator for ``dt``
+                        and by per-property update timestamps. The BESS dispatch
+                        receives it and does not consult it: hour-of-day windows
+                        are not modelled, so ``BESSConfig.charge_hours`` and
+                        ``discharge_hours`` are inert. The producer is
                         responsible for picking a clock (real-time vs sim-time);
                         the emitter only requires monotonic-ish progression.
         grid_online:    Whether the utility grid is electrically connected. False

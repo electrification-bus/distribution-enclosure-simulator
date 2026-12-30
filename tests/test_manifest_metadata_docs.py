@@ -66,10 +66,11 @@ _NOT_KEYS = frozenset(
     }
 )
 
-# `\s*` on the trailing column: `lugs` has no optional keys, so its cell is empty.
-# A stricter pattern silently skipped that row, which is the failure mode this
-# whole file exists to prevent, so `test_every_documented_class_was_matched`
-# asserts the row count rather than trusting the regex.
+# `\s*` absorbs cell padding, including a column left empty. A stricter pattern
+# silently skipped the `lugs` row while its optional cell was empty, which is the
+# failure mode this whole file exists to prevent, so
+# `test_every_documented_class_was_matched` compares the table's classes against
+# the parsers' rather than trusting the regex.
 _ROW = re.compile(r"^\| `(?P<cls>[a-z]+)` \|\s*(?P<req>.*?)\s*\|\s*(?P<opt>.*?)\s*\|$", re.M)
 _TICKED = re.compile(r"`([^`]+)`")
 

@@ -1,9 +1,10 @@
 """``connection/count``: how many physical units a circuit or lugs aggregates.
 
-Every reference capture declares it on every circuit and lugs device and values it
-on four devices across them; the emitter models it as a commissioning fact, a
-definition's ``count`` key, published as written where present and declared but
-unvalued where absent. A remote CT does not declare it."""
+Every reference capture declares it on every circuit and lugs device, and values it
+on the circuits and upstream lugs of those whose trees publish it; the emitter
+models it as a commissioning fact, a definition's ``count`` key, published as
+written where present and declared but unvalued where absent. A remote CT does
+not declare it."""
 
 from __future__ import annotations
 
