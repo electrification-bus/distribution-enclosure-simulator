@@ -377,8 +377,8 @@ def definition_from_tree(
 
     Each device's ``unvalued`` list is minimal: the definition is republished once
     without the lists, driven by one tick sampled from the tree, and a path the
-    emitter leaves unvalued anyway is implied and dropped. Any other definition the
-    emitter refuses raises ``CaptureError``, except one with a circuit role
+    emitter leaves unvalued anyway is implied and dropped. A definition the emitter
+    refuses raises ``CaptureError``, except one with a circuit role
     ``span-alpha-test-b2`` cannot book, which returns with a note and its lists
     untrimmed: that definition is returned before the republish, so the emitter's
     own ``ManifestValidationError`` reaches a caller that loads it.
