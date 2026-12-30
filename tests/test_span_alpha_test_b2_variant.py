@@ -706,17 +706,19 @@ def test_a_storage_circuit_counts_toward_battery_not_site(rec: PahoRecorder) -> 
 
 
 @pytest.mark.spec_only
+@pytest.mark.parametrize("role", ["GENERATOR", "SOLAR", "STORAGE", "LOADS", "UNUSED"])
 def test_a_circuit_feeding_the_span_drive_counts_toward_site_whatever_its_role(
-    rec: PahoRecorder,
+    rec: PahoRecorder, role: str
 ) -> None:
     """Site takes the SPAN Drive's circuit, as firmware books it, even one whose
-    role would otherwise be refused."""
+    role would otherwise be refused, and even SOLAR or STORAGE, which book a
+    circuit no EVSE feeds to pv or to battery. A charger's draw is load however
+    the breaker was surveyed, so with no other roled circuit neither pv nor
+    battery is valued at all."""
     manifest = DeviceManifest(
         instances=tuple(
             i
-            for i in _with_metadata(
-                _variant_manifest(), "ev", **{"feeds-role": "GENERATOR"}
-            ).instances
+            for i in _with_metadata(_variant_manifest(), "ev", **{"feeds-role": role}).instances
             if i.entity_class != "pv"
         )
     )
@@ -726,6 +728,13 @@ def test_a_circuit_feeding_the_span_drive_counts_toward_site_whatever_its_role(
         TickInputs(current_time=0.0, grid_online=True, circuits={"ev": 1500.0, "kitchen": 0.0})
     ).power_flows
     assert flows.site == pytest.approx(1500.0)
+    assert flows.pv == pytest.approx(0.0)
+    assert flows.battery == pytest.approx(0.0)
+    assert flows.grid == pytest.approx(-1500.0)
+    assert rec.retained["ebus/5/abc-123/power-flows/site"] == "1500.0"
+    assert rec.retained["ebus/5/abc-123/power-flows/pv"] == "0.0"
+    values = [flows.pv, flows.battery, flows.grid, flows.site]
+    assert sum(v for v in values if v is not None) == pytest.approx(0.0)
 
 
 @pytest.mark.parametrize("role", ["GENERATOR", "SUBPANEL", "MIXED"])

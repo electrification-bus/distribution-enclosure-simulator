@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A circuit feeding an EVSE is booked to `power-flows/site` whatever its role**, as `README.md` and `unbooked_circuit_roles` both already said it was. Under `span-alpha-test-b2`, a `feeds-role` of `SOLAR` on an EVSE's feed circuit sent that circuit's whole reading to `power-flows/pv` instead, and `STORAGE` sent it to `power-flows/battery`, with `site` left at what the other circuits read. A charger drawing 1500 W beside an idle circuit published `pv` `1500.0` and `site` `0.0` under `SOLAR`, and `battery` `1500.0` and `site` `0.0` under `STORAGE`; both now publish `site` `1500.0` with `pv` and `battery` `0.0`. `power-flows/grid` is `-1500.0` throughout, so the four flows summed to zero before and after: the balance held and the attribution was wrong. `GENERATOR`, `SUBPANEL` and `MIXED` on an EVSE feed were already `site`, since `unbooked_circuit_roles` excludes an EVSE's feed from the roles it refuses, and that is the only role the test for this covered. No reference capture publishes `connection/feeds-role` at all, so no capture changes.
+
 ## [0.12.0] - 2026-12-11
 
 `Emitter.stop(clear_retained=True)` removes each device the Homie 5 way, clearing its `$state` before its `$description` and values, and no longer publishes `$state` `disconnected` afterwards ([#88](https://github.com/electrification-bus/distribution-enclosure-simulator/issues/88)). It cleared each `$description` while the device's `$state` was still retained, which a controller logs as a malformed description (electrification-bus/python-sdk#123), and left the root on a `$state` with no `$description`. With `mqtt_cfg=`, it now waits for the broker to confirm the clears before disconnecting, bounded by a timeout sized to the tree, and logs a warning if they are not confirmed in time.

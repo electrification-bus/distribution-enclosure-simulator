@@ -1114,10 +1114,18 @@ class Emitter:
                 self._energy.observe(eid, evse_power, tick.current_time)
 
         # Step 5: panel-level aggregation.
-        storage_circuits = frozenset(
-            cid
+        #
+        # A circuit feeding an EVSE is site whatever its role, as
+        # ``unbooked_circuit_roles`` already has it: the charger's draw is load
+        # however the breaker was surveyed. Booking happens off this mapping, so
+        # the role an EVSE feed carries reaches neither pv nor battery.
+        evse_feeds = {ephys.feed for ephys in self._physics.all_evse().values() if ephys.feed}
+        booked_roles = {
+            cid: (None if cid in evse_feeds else c.wire_values.get("connection/feeds-role"))
             for cid, c in circuits_phys.items()
-            if c.wire_values.get("connection/feeds-role") == _STORAGE_ROLE
+        }
+        storage_circuits = frozenset(
+            cid for cid, role in booked_roles.items() if role == _STORAGE_ROLE
         )
         meter = resolve_panel(
             panel=panel_phys,
@@ -1138,13 +1146,7 @@ class Emitter:
             # third-party backup system that reports grid and site from its own
             # meter is not modelled: grid is derived from the lugs, the batteries
             # and that PV, and site from the circuits.
-            solar_circuits=solar_circuits(
-                self._variant,
-                {
-                    cid: c.wire_values.get("connection/feeds-role")
-                    for cid, c in circuits_phys.items()
-                },
-            ),
+            solar_circuits=solar_circuits(self._variant, booked_roles),
             battery_circuits=(
                 storage_circuits
                 | {bphys.feed for bphys in self._physics.all_bess().values() if bphys.feed}
