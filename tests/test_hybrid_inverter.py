@@ -374,6 +374,35 @@ def test_a_night_tick_publishes_pv_as_zero_never_negative_zero(
     assert not pv.startswith("-")
 
 
+@pytest.mark.parametrize("variant", get_args(Variant))
+def test_inverter_pv_that_exactly_covers_the_load_publishes_grid_as_zero(
+    rec: PahoRecorder, variant: Variant
+) -> None:
+    """1 kW of load met exactly by the inverter's PV: the utility supplies nothing,
+    so grid reads zero, never -0.0. ``grid`` is derived as the lugs less what the
+    battery's terminals bring (``_grid_power_from_lugs_and_bess``), and a hybrid
+    battery makes the two cancel routinely, which the reference variant, writing
+    numbers as they are, would publish as a negative zero."""
+    flows = (
+        _emitter(_manifest(), variant)
+        .publish_tick(
+            TickInputs(
+                current_time=0.0,
+                grid_online=True,
+                circuits={"kitchen": 1000.0},
+                bess_pv={_BESS: 1000.0},
+            )
+        )
+        .power_flows
+    )
+    assert flows.grid is not None
+    assert flows.grid == 0.0
+    assert math.copysign(1.0, flows.grid) > 0  # the snapshot too, not only the wire
+    grid = rec.retained["ebus/5/panel/power-flows/grid"]
+    assert float(grid) == 0.0
+    assert not grid.startswith("-")
+
+
 @pytest.mark.spec_only
 def test_inverter_pv_that_cancels_the_circuits_solar_publishes_zero(rec: PahoRecorder) -> None:
     """A circuit producing 5 W while the inverter's PV side draws 5 W: pv is zero,

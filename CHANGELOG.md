@@ -5,6 +5,7 @@
 ### Fixed
 
 - **A circuit feeding an EVSE is booked to `power-flows/site` whatever its role**, as `README.md` and `unbooked_circuit_roles` both already said it was. Under `span-alpha-test-b2`, a `feeds-role` of `SOLAR` on an EVSE's feed circuit sent that circuit's whole reading to `power-flows/pv` instead, and `STORAGE` sent it to `power-flows/battery`, with `site` left at what the other circuits read. A charger drawing 1500 W beside an idle circuit published `pv` `1500.0` and `site` `0.0` under `SOLAR`, and `battery` `1500.0` and `site` `0.0` under `STORAGE`; both now publish `site` `1500.0` with `pv` and `battery` `0.0`. `power-flows/grid` is `-1500.0` throughout, so the four flows summed to zero before and after: the balance held and the attribution was wrong. `GENERATOR`, `SUBPANEL` and `MIXED` on an EVSE feed were already `site`, since `unbooked_circuit_roles` excludes an EVSE's feed from the roles it refuses, and that is the only role the test for this covered. No reference capture publishes `connection/feeds-role` at all, so no capture changes.
+- **`power-flows/grid` reads zero, never negative zero, when the upstream lugs and the battery's terminals cancel exactly.** `power_flow_pv` carried that normalization and `power_flow_grid` did not, so `EbusPanelPowerFlows.grid` was `-0.0` under every variant, and the `reference` variant, which writes a number as it is, published the string `-0.0`. A hybrid battery whose PV exactly covers the panel's load makes the two cancel routinely.
 
 ## [0.12.0] - 2026-12-11
 
