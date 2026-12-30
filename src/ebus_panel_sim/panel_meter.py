@@ -268,7 +268,9 @@ def resolve(
             else -(pv_available_w + uncircuited_pv_w) + 0.0
         ),
         power_flow_battery=battery_circuits_w - battery_w,
-        power_flow_grid=-grid_w,
+        # `+ 0.0` for the same reason: a panel whose lugs and batteries cancel
+        # exactly, which a hybrid battery makes routine, would publish -0.0.
+        power_flow_grid=-grid_w + 0.0,
         power_flow_site=load_demand_w,
     )
 
