@@ -1460,15 +1460,14 @@ class Emitter:
         )
         # Under span-alpha-test-b2, a panel with neither a battery (a BESS, or a
         # circuit commissioned feeds-role STORAGE) nor solar (a SOLAR circuit)
-        # leaves pv and battery unset.
+        # leaves pv and battery unset. Read off ``booked_roles``, as the booking
+        # itself is: a circuit feeding an EVSE brings the panel no solar, so it
+        # cannot be the reason pv and battery are valued.
         loads_only = (
             self._variant == "span-alpha-test-b2"
             and not has_battery
             and not storage_circuits
-            and not any(
-                c.wire_values.get("connection/feeds-role") == _SOLAR_ROLE
-                for c in circuits_phys.values()
-            )
+            and not any(role == _SOLAR_ROLE for role in booked_roles.values())
         )
         power_flows = EbusPanelPowerFlows(
             pv=None if loads_only else meter.power_flow_pv,

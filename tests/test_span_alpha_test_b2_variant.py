@@ -713,8 +713,10 @@ def test_a_circuit_feeding_the_span_drive_counts_toward_site_whatever_its_role(
     """Site takes the SPAN Drive's circuit, as firmware books it, even one whose
     role would otherwise be refused, and even SOLAR or STORAGE, which book a
     circuit no EVSE feeds to pv or to battery. A charger's draw is load however
-    the breaker was surveyed, so with no other roled circuit neither pv nor
-    battery is valued at all."""
+    the breaker was surveyed. This panel keeps its battery and its SOLAR circuit,
+    so pv and battery are valued at zero rather than left unset; the panel with
+    neither is
+    ``test_a_loads_only_panel_leaves_pv_and_battery_unset_whatever_the_drive_s_role``."""
     manifest = DeviceManifest(
         instances=tuple(
             i
@@ -735,6 +737,40 @@ def test_a_circuit_feeding_the_span_drive_counts_toward_site_whatever_its_role(
     assert rec.retained["ebus/5/abc-123/power-flows/pv"] == "0.0"
     values = [flows.pv, flows.battery, flows.grid, flows.site]
     assert sum(v for v in values if v is not None) == pytest.approx(0.0)
+
+
+@pytest.mark.spec_only
+@pytest.mark.parametrize("role", [None, "GENERATOR", "SOLAR", "STORAGE", "LOADS", "UNUSED"])
+def test_a_loads_only_panel_leaves_pv_and_battery_unset_whatever_the_drive_s_role(
+    rec: PahoRecorder, role: str | None
+) -> None:
+    """A panel with no battery and no roled circuit but the SPAN Drive's feed leaves
+    pv and battery unset, whatever that feed's role, since a circuit feeding an EVSE
+    brings the panel no solar. A SOLAR role on it published both as zero, because
+    the loads-only test read the role the panel sent rather than the role the panel
+    books."""
+    manifest = DeviceManifest(
+        instances=tuple(
+            i
+            for i in (
+                _variant_manifest()
+                if role is None
+                else _with_metadata(_variant_manifest(), "ev", **{"feeds-role": role})
+            ).instances
+            if i.entity_class not in ("pv", "bess") and i.instance_id != "solar"
+        )
+    )
+    em = Emitter(manifest, SetterRegistry(), variant="span-alpha-test-b2")
+    em.start()
+    flows = em.publish_tick(
+        TickInputs(current_time=0.0, grid_online=True, circuits={"ev": 1500.0, "kitchen": 0.0})
+    ).power_flows
+    assert flows.pv is None
+    assert flows.battery is None
+    assert flows.site == pytest.approx(1500.0)
+    assert flows.grid == pytest.approx(-1500.0)
+    assert "ebus/5/abc-123/power-flows/pv" not in rec.retained
+    assert "ebus/5/abc-123/power-flows/battery" not in rec.retained
 
 
 @pytest.mark.parametrize("role", ["GENERATOR", "SUBPANEL", "MIXED"])

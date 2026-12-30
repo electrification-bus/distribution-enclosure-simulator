@@ -739,9 +739,20 @@ class _Mapper:
         self.battery_circuits = frozenset(
             feed for der, feed in self.feeds().items() if self.tree[der].type == "bess"
         )
-        # Each branch circuit's connection/feeds-role, by published ID (None for none).
+        # The circuits feeding an EVSE, by published ID.
+        self.evse_circuits = frozenset(
+            feed for der, feed in self.feeds().items() if self.tree[der].type == "evse"
+        )
+        # Each branch circuit's connection/feeds-role as the panel BOOKS it, by
+        # published ID (None for none). A circuit feeding an EVSE is site whatever
+        # its role, as the emitter has it, so its role is not booked and brings the
+        # panel no solar: both readers below are booking and topology decisions.
+        # The definition still keeps the role the panel published, which is written
+        # from the wire values, not from here.
         self.circuit_roles = {
-            self.ids[i]: d.value("connection/feeds-role")
+            self.ids[i]: (
+                None if self.ids[i] in self.evse_circuits else d.value("connection/feeds-role")
+            )
             for i, d in self.tree.items()
             if d.type == "circuit" and i not in self.remote_cts
         }
@@ -889,7 +900,9 @@ class _Mapper:
         its topology alone: ``pv`` devices, circuits commissioned to solar (their
         ``connection/feeds-role`` SOLAR, whatever the variant), and lugs feeding a
         SOLAR or MIXED node (``_solar_lugs``). A producing circuit is none of these:
-        what it produces is in the circuits already."""
+        what it produces is in the circuits already. Nor is a circuit feeding an
+        EVSE, whatever its role, since a charger is a load: ``circuit_roles`` has
+        already dropped its role."""
         sources: list[str] = []
         if devices := sum(d.type == "pv" for d in self.tree.values()):
             sources.append(f"{devices} pv device{'s' * (devices > 1)}")

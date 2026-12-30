@@ -808,6 +808,58 @@ def test_solar_beyond_the_circuits_comes_through_the_only_battery_and_replays(
         assert [_stable(r) for r in replay] == [_stable(r) for r in original]
 
 
+def _solar_role_on_the_evse_feed() -> PanelDefinition:
+    """The hybrid source with ``feeds-role`` SOLAR put on the EVSE's feed circuit,
+    which is the panel's only roled circuit."""
+    source = _hybrid_variant_source()
+    (evse,) = source.manifest.of_class("evse")
+    feed = evse.metadata["feed"]
+    return dataclasses.replace(
+        source,
+        manifest=DeviceManifest(
+            instances=tuple(
+                dataclasses.replace(i, metadata={**i.metadata, "feeds-role": "SOLAR"})
+                if i.instance_id == feed
+                else i
+                for i in source.manifest.instances
+            )
+        ),
+    )
+
+
+@pytest.mark.spec_only
+@pytest.mark.parametrize("role", ["SOLAR", "LOADS"])
+def test_a_solar_role_on_an_evse_feed_does_not_make_capture_see_solar(
+    rec: PahoRecorder, role: str
+) -> None:
+    """A circuit feeding an EVSE is site whatever its role, and capture reads the
+    role the panel books, as the emitter does. So a SOLAR role on the charger's
+    breaker neither counts as a solar source, which would stop the battery being
+    written hybrid, nor as a solar circuit, which would put the charger's draw into
+    the solar the panel reports beyond its circuits. It captures as LOADS does."""
+    source = _solar_role_on_the_evse_feed() if role == "SOLAR" else _hybrid_variant_source()
+    tick = dataclasses.replace(
+        _HYBRID_TICK,
+        circuits={**_HYBRID_TICK.circuits, "circuit-3": 1500.0, "circuit-4": 0.0},
+        evse={"evse": 1500.0},
+    )
+    original = _run(rec, source, [tick])
+    tree = tree_from_retained(original[-1])
+    assert float(tree["example-b2-001"].properties["power-flows/pv"]) == -2000.0
+    captured, notes = definition_from_tree(tree, mask=False)
+    (bess,) = captured.manifest.of_class("bess")
+    assert bess.metadata["inverter-type"] == "hybrid"
+    (note,) = [n for n in notes if n.device == bess.instance_id and n.key == "inverter-type"]
+    assert "2000.0 W" in note.note and "written hybrid" in note.note
+    (recorded,) = ticks_from_samples(tree, [(0.0, tree)], mask=False)
+    assert recorded.bess_pv == {bess.instance_id: 2000.0}
+    if role == "SOLAR":
+        (circuit,) = [
+            i for i in captured.manifest.of_class("circuit") if "feeds-role" in i.metadata
+        ]
+        assert circuit.metadata["feeds-role"] == "SOLAR"  # the definition keeps what was published
+
+
 @pytest.mark.parametrize(
     ("pv", "night_pv"),
     [("-0.5", 0.5), ("0.0", 0.0), ("3.0", -3.0)],
