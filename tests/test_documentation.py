@@ -23,6 +23,7 @@ import contextlib
 import importlib
 import inspect
 import re
+import sys
 import textwrap
 from pathlib import Path
 from typing import Any
@@ -175,8 +176,23 @@ def test_every_readme_python_block_at_least_parses(block: str) -> None:
     compile(block, "<documentation>", "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
 
 
+def _imports_through(index: int) -> dict[str, object]:
+    """What a reader of block ``index`` has imported, blocks 0 to ``index``.
+
+    The README is a sequence a reader follows, not independent programs: block 1
+    uses the names block 0 imported and block 5 the client block 4 built. Reading
+    each block alone bound nothing for those two, so every check over them passed
+    without examining anything.
+    """
+    bound: dict[str, object] = {}
+    for earlier in readme_python_blocks()[: index + 1]:
+        with contextlib.suppress(SyntaxError):
+            bound |= _imported_objects(ast.parse(earlier))
+    return bound
+
+
 def _imported_objects(tree: ast.AST) -> dict[str, object]:
-    """The real objects a block's imports bind, by the name the block uses.
+    """The real objects one block's imports bind, by the name the block uses.
 
     Resolution only: nothing in the block runs. A name that cannot be resolved is
     reported by ``test_every_readme_import_resolves`` rather than here, so this
@@ -187,9 +203,15 @@ def _imported_objects(tree: ast.AST) -> dict[str, object]:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 with contextlib.suppress(ImportError):
-                    bound[alias.asname or alias.name.split(".")[0]] = importlib.import_module(
-                        alias.name
-                    )
+                    importlib.import_module(alias.name)
+                    # ``import a.b`` binds ``a``, not ``a.b``: the name the block
+                    # goes on to use is the root package, and ``a.b`` is reached
+                    # through it. Binding the submodule here made ``import os.path``
+                    # followed by ``os.path.join`` report that ``os`` has no
+                    # attribute ``path``, which is a false positive on a correct
+                    # document. ``import a.b as c`` does bind ``c`` to ``a.b``.
+                    root = alias.name.split(".")[0]
+                    bound[alias.asname or root] = sys.modules[alias.name if alias.asname else root]
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
             with contextlib.suppress(ImportError):
                 module = importlib.import_module(node.module)
@@ -243,8 +265,10 @@ def test_every_readme_import_resolves(block: str) -> None:
     assert not broken, "README imports that do not resolve: " + "; ".join(broken)
 
 
-@pytest.mark.parametrize("block", readme_python_blocks(), ids=range(len(readme_python_blocks())))
-def test_every_readme_attribute_of_an_imported_name_exists(block: str) -> None:
+@pytest.mark.parametrize(
+    ("index", "block"), enumerate(readme_python_blocks()), ids=range(len(readme_python_blocks()))
+)
+def test_every_readme_attribute_of_an_imported_name_exists(index: int, block: str) -> None:
     """A block may not name an attribute its imported object does not have.
 
     Only chains rooted at an imported name, because an attribute of a local
@@ -254,7 +278,7 @@ def test_every_readme_attribute_of_an_imported_name_exists(block: str) -> None:
     cover that one, and only for the two blocks they run.
     """
     tree = ast.parse(block, mode="exec")
-    bound = _imported_objects(tree)
+    bound = _imports_through(index)
     missing: list[str] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Attribute):
@@ -276,8 +300,10 @@ def test_every_readme_attribute_of_an_imported_name_exists(block: str) -> None:
     )
 
 
-@pytest.mark.parametrize("block", readme_python_blocks(), ids=range(len(readme_python_blocks())))
-def test_every_readme_keyword_argument_is_accepted(block: str) -> None:
+@pytest.mark.parametrize(
+    ("index", "block"), enumerate(readme_python_blocks()), ids=range(len(readme_python_blocks()))
+)
+def test_every_readme_keyword_argument_is_accepted(index: int, block: str) -> None:
     """A block may not pass a keyword the callee does not take.
 
     The companion library shipped a README whose only example passed a keyword
@@ -287,7 +313,7 @@ def test_every_readme_keyword_argument_is_accepted(block: str) -> None:
     choices as defects.
     """
     tree = ast.parse(block, mode="exec")
-    bound = _imported_objects(tree)
+    bound = _imports_through(index)
     rejected: list[str] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
