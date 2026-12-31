@@ -786,8 +786,9 @@ def test_an_envelope_enum_outside_its_format_is_refused(
     Both values are the plausible wrong word rather than nonsense: a door can be
     ajar, and ``DISCONNECTED`` reads as the opposite of ``CONNECTED`` while the
     format's word is ``UNCONNECTED``. Unrefused, the SDK declines to publish the
-    value and the publisher commits the diff anyway, so the broker keeps the
-    previous value and the next tick carrying the same one diffs to nothing."""
+    value and ``ebus_devicekit``'s publisher retries it on every tick, so the broker
+    keeps the previous value and the log carries a refusal per tick naming a
+    property path rather than the envelope field that is wrong."""
     emitter_no_bess.start()
     env = PanelEnvelopeTick(**{field: bad})  # type: ignore[arg-type]
     with pytest.raises(EmitterStateError, match=f"{field} {bad!r}: expected one of"):
