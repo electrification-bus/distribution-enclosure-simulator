@@ -14,6 +14,10 @@ devices:
     postal-code: '00000'
     time-zone: America/New_York
     operator-import-limit-enablement: UNCONFIGURED
+    feed-import-limit-enablement: 'ENABLED'
+    feed-import-limit-a: '180.0'
+    pcs-enabled: 'true'
+    pcs-active: 'true'
     off-grid-import-limit-enablement: UNCONFIGURED
     line-voltage-v: '121.7'
     service-voltage-v: '243.4'

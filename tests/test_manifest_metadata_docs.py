@@ -38,6 +38,7 @@ _READERS = frozenset(
         "_opt_int",
         "_opt_float",
         "_opt_bool",
+        "_opt_bool_or_none",
     }
 )
 
