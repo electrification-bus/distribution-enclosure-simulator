@@ -161,9 +161,12 @@ class BESSDevice:
 
         # self-consumption mode — always reactive: charge from PV surplus,
         # discharge to cover load deficit. ``pv_surplus_w`` and the load deficit are
-        # the PANEL's, so each configured battery claims the whole of either: with
-        # more than one they double-dispatch, and self-consumption then imports from
-        # the utility. Hour-of-day windows are NOT applied
+        # the PANEL's, so each configured battery claims the whole of either and with
+        # more than one they double-dispatch, in opposite directions depending on
+        # which way the panel is short: against a surplus they over-charge and
+        # self-consumption imports from the utility, and against a deficit they
+        # over-discharge and it exports (two batteries on a 3000 W load discharge
+        # 6000 W and export 3000 W). Hour-of-day windows are NOT applied
         # (those belong to a TOU/custom dispatch mode, not modelled here).
         # ``backup_floor_kwh`` still gates discharge so the reserve isn't
         # consumed during normal operation.

@@ -34,8 +34,12 @@ PREFIXES = ("DESIM", "SPEC", "TOOLS", "SDK", "UMS")
 # `PREFIX-<base36>` with optional dotted sub-issue parts: DESIM-3on, DESIM-a5p.15.1.
 _ID = re.compile(rf"\b(?:{'|'.join(PREFIXES)})-[0-9a-z]{{2,8}}(?:\.[0-9a-z]+)*\b")
 
-# A file may legitimately discuss the convention itself.
-_EXEMPT_PATHS = ("scripts/check_no_tracker_ids.py",)
+# A file may legitimately discuss the convention itself, and its test has to
+# plant an ID to prove the check catches one.
+_EXEMPT_PATHS = (
+    "scripts/check_no_tracker_ids.py",
+    "tests/test_check_no_tracker_ids.py",
+)
 
 
 def main() -> int:
@@ -51,12 +55,26 @@ def main() -> int:
     args = parser.parse_args()
     range_args = ["--cached"] if args.base is None else [f"{args.base}...HEAD"]
 
-    diff = subprocess.run(
+    completed = subprocess.run(
         ["git", "diff", *range_args, "-U0", "--no-color"],
         capture_output=True,
         text=True,
         check=False,
-    ).stdout
+    )
+    # An empty diff is how this script spells "nothing to reject", and a failing
+    # `git diff` also yields an empty diff, so ignoring git's exit code turns every
+    # git failure into a pass. A base absent from the clone, which is what a shallow
+    # checkout produces, is exactly that: git exits 128 and the check would report
+    # success over a branch that adds an ID. `fetch-depth: 0` keeps CI off that path
+    # today, which is why the failure would be silent if it ever came back.
+    if completed.returncode != 0:
+        print(
+            f"git diff failed ({completed.returncode}), so nothing was checked:\n"
+            f"{completed.stderr.strip()}",
+            file=sys.stderr,
+        )
+        return 2
+    diff = completed.stdout
 
     path = ""
     hits: list[tuple[str, str]] = []
