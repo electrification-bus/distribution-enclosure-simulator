@@ -85,9 +85,14 @@ def test_the_fsr_enforces_on_grid_too(rec: PahoRecorder) -> None:
     assert on[f"{_PANEL}/binding-constraint"] == "FSR"
 
 
-def test_an_uncommissioned_panel_publishes_what_it_published_before(rec: PahoRecorder) -> None:
-    """A definition that commissions no FSR keeps the pre-existing wire exactly, so
-    this change is additive for a publisher that has not adopted the key."""
+def test_a_panel_commissioning_no_limit_at_all_publishes_what_it_published_before(
+    rec: PahoRecorder,
+) -> None:
+    """A definition that commissions no limit of any kind keeps the pre-existing
+    wire exactly. This is narrower than it looks: a definition that commissions an
+    off-grid limit does see import-limit and binding-constraint move while
+    islanded, which the next two tests pin, because before this change
+    import-limit was a flat default that no limit ever reached."""
     retained = _published(rec, _example())
     assert retained[f"{_PANEL}/feed-import-limit"] == "0.0"
     assert retained[f"{_PANEL}/feed-import-limit-enablement"] == "UNCONFIGURED"
@@ -181,3 +186,42 @@ def test_the_pcs_flags_are_commissioned(
     follows from the variant or from any limit this package models."""
     retained = _published(rec, _example(**{key: value}))
     assert retained[f"{_PANEL}/{path}"] == value
+
+
+def test_an_off_grid_limit_alone_is_inert_on_grid(rec: PahoRecorder) -> None:
+    """The half of the old behaviour that does carry over: on grid the off-grid
+    limit is not active, so a panel commissioning only that one still publishes the
+    0.0 and NONE it published before."""
+    retained = _published(
+        rec,
+        _example(
+            **{
+                "off-grid-import-limit-enablement": "ENABLED",
+                "off-grid-import-limit-a": "47.9",
+            }
+        ),
+        grid=True,
+    )
+    assert retained[f"{_PANEL}/import-limit"] == "0.0"
+    assert retained[f"{_PANEL}/binding-constraint"] == "NONE"
+
+
+def test_an_off_grid_limit_alone_binds_once_islanded(rec: PahoRecorder) -> None:
+    """And the half that does not. A definition commissioning no FSR but an ENABLED
+    off-grid limit published import-limit 0.0 and binding-constraint NONE while
+    islanded, because import-limit was a flat default; it now publishes the limit
+    that is actually enforced. The values are what pcs.md defines, so the change is
+    a fix, but it is a wire change for a publisher that commissions this limit and
+    not the FSR."""
+    retained = _published(
+        rec,
+        _example(
+            **{
+                "off-grid-import-limit-enablement": "ENABLED",
+                "off-grid-import-limit-a": "47.9",
+            }
+        ),
+        grid=False,
+    )
+    assert retained[f"{_PANEL}/import-limit"] == "47.9"
+    assert retained[f"{_PANEL}/binding-constraint"] == "OFF_GRID"
