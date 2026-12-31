@@ -19,7 +19,12 @@ jobs:
         python-version: ["3.11", "3.14"]
 
     steps:
+      # fetch-depth: 0 so the tracker-id check can diff against the PR's base. A
+      # pull_request checkout is a merge commit and the default shallow fetch does
+      # not contain the base, so `git diff base...HEAD` would fail without it.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -43,6 +48,17 @@ jobs:
 
       - name: Pytest
         run: uv run pytest tests --tb=short
+
+      # Runs only as a local pre-commit hook otherwise, so a contributor without
+      # `pre-commit install` can land a private tracker id in CHANGELOG.md, which
+      # ships to PyPI and cannot be amended. --base is required: without it the
+      # script reads the staged diff, which is empty on a runner, so the step would
+      # pass whatever the branch adds.
+      - name: No private tracker IDs
+        if: github.event_name == 'pull_request'
+        run: |
+          uv run python scripts/check_no_tracker_ids.py \
+            --base ${{ github.event.pull_request.base.sha }}
 
   # Separate job, and separate from the pytest run above, because it needs a second
   # repository checked out and because it answers a different question.
