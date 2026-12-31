@@ -1,36 +1,34 @@
-"""Public exception hierarchy for ebus-panel-sim."""
+"""Public exception hierarchy for ebus-panel-sim.
+
+Three of these are raised by the shared wire layer rather than here, so they are
+``ebus-devicekit``'s classes re-exported, not copies: a caller catching
+``ManifestValidationError`` must catch the one the library actually raises. They
+subclass its ``WireError``, which ``EmitterError`` aliases, so ``except
+EmitterError`` still catches every error this package can raise and
+``test_all_exceptions_subclass_emitter_error`` still means what it meant.
+
+The alias runs the other way round from the names: ``WireError`` is the real
+class and ``EmitterError`` the alias for it, because the library cannot depend on
+this package.
+"""
 
 from __future__ import annotations
 
+from ebus_devicekit import (
+    ManifestValidationError,
+    MissingSetterError,
+    ProfileValidationError,
+    WireError,
+)
 
-class EmitterError(Exception):
-    """Base class for all emitter errors."""
-
-
-class ManifestValidationError(EmitterError):
-    """A DeviceManifest references unknown entity_class, missing required parent, or
-    contains a duplicate (entity_class, instance_id) pair."""
+EmitterError = WireError
+"""Base class for all emitter errors. ``ebus-devicekit``'s ``WireError``, so that
+an error raised in the wire layer and one raised here are caught alike."""
 
 
 class RuntimeSpecValidationError(EmitterError):
     """A RuntimeSpec is structurally invalid or references manifest entities that do not
     exist."""
-
-
-class MissingSetterError(EmitterError):
-    """A settable property declared by a vendored profile has no corresponding handler in
-    the SetterRegistry passed to Emitter.__init__. ``missing`` carries the offending
-    (entity_class, property_path) pairs."""
-
-    def __init__(self, missing: list[tuple[str, str]]) -> None:
-        self.missing = missing
-        rendered = ", ".join(f"({c!r}, {p!r})" for c, p in missing)
-        super().__init__(f"Settable properties without registered handlers: {rendered}")
-
-
-class ProfileValidationError(EmitterError):
-    """A vendored profile or mapping descriptor failed internal-consistency validation at
-    load time. Defensive — should never fire in shipped code."""
 
 
 class EmitterStateError(EmitterError):
@@ -46,3 +44,15 @@ class UnknownReferenceCaptureError(EmitterError, LookupError):
         self.name = name
         self.known = known
         super().__init__(f"No reference capture {name!r}; the package ships {', '.join(known)}")
+
+
+__all__ = [
+    "EmitterError",
+    "EmitterStateError",
+    "ManifestValidationError",
+    "MissingSetterError",
+    "ProfileValidationError",
+    "RuntimeSpecValidationError",
+    "UnknownReferenceCaptureError",
+    "WireError",
+]

@@ -1,10 +1,10 @@
 import warnings
 
 import pytest
+from ebus_devicekit import DeviceInstance, DeviceManifest
 
 from ebus_panel_sim.conventions.tab_legs import Leg
 from ebus_panel_sim.exceptions import ManifestValidationError
-from ebus_panel_sim.manifest import DeviceInstance, DeviceManifest
 from ebus_panel_sim.manifest_physics import ManifestPhysicsView
 
 

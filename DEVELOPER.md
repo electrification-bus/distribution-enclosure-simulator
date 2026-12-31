@@ -73,9 +73,9 @@ Each tick, given `TickInputs` (signed power per circuit, current time, grid-onli
 2. Run native-device behaviours that own their own state (`native_devices/`): BESS dispatch (`bess.py`) and load shedding (`load_shedding.py`).
 3. Derive gated per-circuit power, then aggregate panel-level meter values (`panel_meter.py`, a pure function).
 4. Integrate energy in watt-hours per instance (`energy_integrator.py`).
-5. Translate the resulting snapshot into a `PropertyBag` and diff-publish (`wire/bag_builder.py`, `wire/property_bag.py`, `wire/publisher.py`).
+5. Translate the resulting snapshot into a `PropertyBag` and diff-publish (`wire/bag_builder.py`, then `ebus_devicekit`'s `property_bag` and `publisher`).
 
-Device identity and static attributes come from the publisher once at startup via the `DeviceManifest` (`manifest.py`); dynamic telemetry is derived here. The split is **identity = manifest, telemetry = derived from TickInputs**.
+Device identity and static attributes come from the publisher once at startup via the `DeviceManifest` (`ebus_devicekit.manifest`); dynamic telemetry is derived here. The split is **identity = manifest, telemetry = derived from TickInputs**.
 
 ### Energy Accumulation
 
@@ -89,7 +89,7 @@ Consumed and produced energy are tracked separately per meter, seeded from publi
 
 ### Diffing
 
-Only changed property values are republished each tick (`wire/property_bag.py` holds the diff cache; `wire/publisher.py` owns the loop). Unchanged values are not retransmitted.
+Only changed property values are republished each tick (`ebus_devicekit`'s `property_bag` holds the diff cache and its `publisher` owns the loop). Unchanged values are not retransmitted.
 
 ## Directory Layout
 
@@ -114,7 +114,6 @@ distribution-enclosure-simulator/
     __init__.py                # Public surface
     emitter.py                 # Public Emitter facade (wire publisher + native runtime)
     tick_inputs.py             # TickInputs: the publisher/emitter per-tick contract
-    manifest.py                # Publisher-supplied device identity manifest
     manifest_physics.py        # Typed accessor over device metadata (physics fields)
     shared_hardware.py         # Circuits on one multi-load breaker: grouping and validation
     relay_resolver.py          # Per-circuit relay state with strict command precedence
@@ -129,15 +128,12 @@ distribution-enclosure-simulator/
       bess.py                  # Native BESS (configured, self-driving)
       load_shedding.py         # Native load-shedding controller
       protocol.py              # Native-device tick contract
-    wire/                      # Homie 5 wire production over ebus-sdk
-      graph_builder.py         # Manifest + mappings + profiles -> SDK Device graph
-      profile_loader.py        # Load vendored Homie 5 profile JSONs
-      mapping_loader.py        # Load vendored mapping descriptor YAMLs
-      bag_builder.py           # Snapshot -> PropertyBag translator
-      property_bag.py          # Per-tick property values + diff cache
-      publisher.py             # Per-tick diff/publish loop
-      set_router.py            # Setter registry and /set dispatch
-      _sdk_seam.py             # Internal seam over ebus_sdk (property build, owned-client narrowing, will descriptor)
+    wire/                      # This panel's half of the wire layer; the rest is ebus-devicekit
+      bag_builder.py           # Snapshot -> PropertyBag translator, and the panel's resolver table
+      graph_inputs.py          # The panel's contributions to build_graph: locks, formats, omitted capabilities
+      profile_loader.py        # The SPAN variants, over devicekit's profile hydration
+      mapping_loader.py        # This package's mapping descriptors, over devicekit's loader
+      _sdk_seam.py             # Internal seam over the ebus_sdk client lifecycle (owned-client narrowing, will descriptor)
       profiles/                # Vendored Homie 5 device profiles (JSON), per device type
       mapping/                 # Vendored mapping descriptors (YAML), per device type
       catalogs/                # Vendored spec capability catalogs (JSON); the wire type contract

@@ -32,15 +32,19 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
+from ebus_devicekit import (
+    BuiltGraph,
+    LiteralForm,
+    MappingTable,
+    ProfileTable,
+    PropertyBag,
+    format_literal,
+)
+
 from ebus_panel_sim.exceptions import EmitterStateError
 from ebus_panel_sim.firmware import BessMeterFrame
 from ebus_panel_sim.manifest_physics import WIRE_VALUE_PATHS
 from ebus_panel_sim.snapshot import EbusPanelSnapshot
-from ebus_panel_sim.wire.graph_builder import BuiltGraph
-from ebus_panel_sim.wire.literal import LiteralForm, format_literal
-from ebus_panel_sim.wire.mapping_loader import MappingTable
-from ebus_panel_sim.wire.profile_loader import ProfileTable
-from ebus_panel_sim.wire.property_bag import PropertyBag
 
 # A ``Resolver`` is a function that pulls a single property's value from the
 # snapshot. It receives the snapshot and the per-instance id and returns the

@@ -1,5 +1,10 @@
-from ebus_panel_sim.manifest import DeviceInstance, DeviceManifest
-from ebus_panel_sim.wire.graph_builder import BuiltGraph, build_graph
+from ebus_devicekit import BuiltGraph, DeviceInstance, DeviceManifest, build_graph
+
+from ebus_panel_sim.wire.graph_inputs import (
+    INSTANCE_FORMATS,
+    instance_locks,
+    omitted_root_capabilities,
+)
 from ebus_panel_sim.wire.mapping_loader import load_mapping_table
 from ebus_panel_sim.wire.profile_loader import load_profiles
 
@@ -17,7 +22,15 @@ def _manifest_panel_with_one_circuit(*, bess: bool = False) -> DeviceManifest:
 def _build(*, bess: bool = False) -> BuiltGraph:
     profiles = load_profiles()
     mapping = load_mapping_table()
-    return build_graph(_manifest_panel_with_one_circuit(bess=bess), mapping, profiles, mqtt_cfg={})
+    return build_graph(
+        _manifest_panel_with_one_circuit(bess=bess),
+        mapping,
+        profiles,
+        instance_locks=instance_locks(priority_locked_by_relay=False),
+        mqtt_cfg={},
+        instance_formats=INSTANCE_FORMATS,
+        omit_root_capabilities=omitted_root_capabilities,
+    )
 
 
 def test_build_graph_for_panel_and_one_circuit() -> None:

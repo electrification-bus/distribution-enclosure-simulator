@@ -23,6 +23,7 @@ import json
 from typing import TYPE_CHECKING, get_args
 
 import pytest
+from ebus_devicekit import ProfileTable
 
 from ebus_panel_sim import (
     DeviceInstance,
@@ -46,7 +47,7 @@ from ebus_panel_sim.capture import (
     tree_from_retained,
 )
 from ebus_panel_sim.shared_hardware import declares_shared_breakers
-from ebus_panel_sim.wire.profile_loader import ProfileTable, load_profiles
+from ebus_panel_sim.wire.profile_loader import load_profiles
 
 from .conftest import PahoRecorder
 from .test_capture import _snapshot

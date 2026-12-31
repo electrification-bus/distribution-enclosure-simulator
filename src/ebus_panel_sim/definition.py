@@ -35,9 +35,9 @@ from pathlib import Path
 from typing import Any, Literal, TypeVar, get_args, get_origin, get_type_hints
 
 import yaml
+from ebus_devicekit import DeviceInstance, DeviceManifest
 
 from ebus_panel_sim.exceptions import ManifestValidationError
-from ebus_panel_sim.manifest import DeviceInstance, DeviceManifest
 from ebus_panel_sim.native_devices import BESSConfig, LoadSheddingConfig
 from ebus_panel_sim.tick_inputs import BESSCommunication, TickInputs
 from ebus_panel_sim.wire.profile_loader import Variant

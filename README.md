@@ -314,7 +314,7 @@ What each buys, and one obligation that is about timing rather than wiring. All 
 
 ## Layout
 
-- `src/ebus_panel_sim/` — the package (`emitter.py`, `manifest.py`, `wire/` profiles + publishing, `native_devices/`, `reference_captures/`); see [DESIGN.md](https://github.com/electrification-bus/distribution-enclosure-simulator/blob/main/DESIGN.md).
+- `src/ebus_panel_sim/` — the package (`emitter.py`, `wire/` profiles + the panel's half of the wire layer, `native_devices/`, `reference_captures/`); see [DESIGN.md](https://github.com/electrification-bus/distribution-enclosure-simulator/blob/main/DESIGN.md).
 - `examples/` — the runnable example and its YAML definition.
 - `tests/` — the pytest suite.
 

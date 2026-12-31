@@ -19,11 +19,11 @@ from unittest.mock import MagicMock, patch
 
 import ebus_sdk
 import pytest
+from ebus_devicekit import SetterRegistry
 from ebus_mqtt_client import MqttClient
 
 from ebus_panel_sim import Emitter, TickInputs
 from ebus_panel_sim.emitter import _clear_flush_timeout_s
-from ebus_panel_sim.wire.set_router import SetterRegistry
 
 from .conftest import PahoRecorder, effective_retained
 from .test_emitter_public_surface import _manifest
