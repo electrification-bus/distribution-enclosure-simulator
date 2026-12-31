@@ -1223,6 +1223,18 @@ class _Mapper:
             md["off-grid-import-limit-enablement"] = enablement
             if (limit := d.value("pcs/off-grid-import-limit")) is not None:
                 md["off-grid-import-limit-a"] = limit
+        # The FSR and the two PCS flags. Without these a captured definition
+        # republishes an uncommissioned panel: the emitter derives
+        # ``pcs/import-limit`` and ``pcs/binding-constraint`` from the FSR, so a
+        # missing FSR silently takes three more paths down with it.
+        if (feed := d.value("pcs/feed-import-limit-enablement")) is not None:
+            md["feed-import-limit-enablement"] = feed
+            if (feed_limit := d.value("pcs/feed-import-limit")) is not None:
+                md["feed-import-limit-a"] = feed_limit
+        if (pcs_enabled := d.value("pcs/enabled")) is not None:
+            md["pcs-enabled"] = pcs_enabled
+        if (pcs_active := d.value("pcs/active")) is not None:
+            md["pcs-active"] = pcs_active
         voltage = d.value("meter/voltage-a")
         if voltage is not None and float(voltage) > 0:
             md["line-voltage-v"] = voltage

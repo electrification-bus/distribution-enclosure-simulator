@@ -26,6 +26,10 @@ devices:
     off-grid-import-limit-enablement: 'DISABLED'
     unvalued: 'power-flows/pv'
     operator-import-limit-enablement: 'DISABLED'
+    feed-import-limit-enablement: 'ENABLED'
+    feed-import-limit-a: '80.0'
+    pcs-enabled: 'true'
+    pcs-active: 'true'
 - class: bess
   id: bess-1
   name: bess-1

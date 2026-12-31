@@ -26,6 +26,10 @@ devices:
     utility-meter-serial-number: 'MASKED-METER'
     off-grid-import-limit-enablement: 'UNCONFIGURED'
     operator-import-limit-enablement: 'DISABLED'
+    feed-import-limit-enablement: 'ENABLED'
+    feed-import-limit-a: '100.0'
+    pcs-enabled: 'true'
+    pcs-active: 'true'
 - class: lugs
   id: lugs-upstream
   name: Upstream lugs

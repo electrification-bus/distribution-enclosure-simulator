@@ -14,6 +14,10 @@ devices:
     main-breaker-rating-a: '200'
     postal-code: '00000'
     time-zone: America/Los_Angeles
+    feed-import-limit-enablement: 'ENABLED'
+    feed-import-limit-a: '160.0'
+    pcs-enabled: 'false'
+    pcs-active: 'false'
     line-voltage-v: '121.0'
     service-voltage-v: '242.0'
     islandable: 'true'

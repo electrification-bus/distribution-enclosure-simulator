@@ -18,6 +18,10 @@ devices:
     service-voltage-v: '243.8'
     islandable: 'true'
     operator-import-limit-enablement: 'UNCONFIGURED'
+    feed-import-limit-enablement: 'ENABLED'
+    feed-import-limit-a: '160.0'
+    pcs-enabled: 'true'
+    pcs-active: 'false'
 - class: lugs
   id: lugs-upstream
   name: Upstream lugs

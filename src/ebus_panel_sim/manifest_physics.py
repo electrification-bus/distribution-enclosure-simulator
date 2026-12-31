@@ -66,6 +66,20 @@ class PanelPhysics:
     # The operator import limit's enablement as commissioned; UNCONFIGURED when
     # the definition gives none.
     operator_import_limit_enablement: str = "UNCONFIGURED"
+    # The FSR: the commissioned firm feed/service capacity, in amps, with its
+    # enablement. The spec calls it the always-on floor and allows it to sit below
+    # the main breaker's rating when the service conductor is smaller, so it is a
+    # commissioning fact and not a function of the breaker: measured across the
+    # reference captures, no ratio against ``main-breaker-rating-a`` or the lugs'
+    # service rating reproduces it.
+    feed_import_limit_enablement: str | None = None
+    feed_import_limit_a: float | None = None
+    # Whether the PCS is enabled on this enclosure, and whether it is limiting
+    # import right now. Both are panel state the definition commissions: the
+    # captures carry each value under both variants, so neither follows from the
+    # variant or from any limit this package models.
+    pcs_enabled: bool | None = None
+    pcs_active: bool | None = None
 
     @property
     def release_build(self) -> int | None:
@@ -517,6 +531,24 @@ def _off_grid_import_limit(md: dict[str, str]) -> tuple[str | None, float | None
     return enablement, None if math.isnan(limit) else limit
 
 
+def _feed_import_limit(md: dict[str, str]) -> tuple[str | None, float | None]:
+    """The commissioned FSR. An ENABLED limit needs its value."""
+    enablement = _enablement(
+        "feed-import-limit-enablement", _opt_str(md, "feed-import-limit-enablement")
+    )
+    limit = _opt_float(md, "feed-import-limit-a", math.nan)
+    if enablement == "ENABLED" and math.isnan(limit):
+        raise ManifestValidationError(
+            "key 'feed-import-limit-a': required while the limit is ENABLED"
+        )
+    return enablement, None if math.isnan(limit) else limit
+
+
+def _opt_bool_or_none(md: dict[str, str], key: str) -> bool | None:
+    """A tri-state commissioned flag: True, False, or uncommissioned."""
+    return None if key not in md else _opt_bool(md, key, False)
+
+
 def _require(md: dict[str, str], key: str) -> str:
     if key not in md:
         raise ManifestValidationError(f"missing required metadata key {key!r}")
@@ -587,6 +619,7 @@ def _parse_panel(inst: DeviceInstance) -> PanelPhysics:
         "parent-child" if topology_raw == "parent-child" else "flat"
     )
     off_grid_enablement, off_grid_limit = _off_grid_import_limit(md)
+    feed_enablement, feed_limit = _feed_import_limit(md)
     return PanelPhysics(
         serial_number=_require(md, "serial-number"),
         vendor_name=_require(md, "vendor-name"),
@@ -600,6 +633,10 @@ def _parse_panel(inst: DeviceInstance) -> PanelPhysics:
         wifi_ssid=_opt_str(md, "wifi-ssid"),
         off_grid_import_limit_enablement=off_grid_enablement,
         off_grid_import_limit_a=off_grid_limit,
+        feed_import_limit_enablement=feed_enablement,
+        feed_import_limit_a=feed_limit,
+        pcs_enabled=_opt_bool_or_none(md, "pcs-enabled"),
+        pcs_active=_opt_bool_or_none(md, "pcs-active"),
         operator_import_limit_enablement=(
             _enablement(
                 "operator-import-limit-enablement",

@@ -16,6 +16,10 @@ devices:
     time-zone: America/Los_Angeles
     wifi-ssid: masked-ssid
     operator-import-limit-enablement: DISABLED
+    feed-import-limit-enablement: 'ENABLED'
+    feed-import-limit-a: '70.0'
+    pcs-enabled: 'true'
+    pcs-active: 'true'
     off-grid-import-limit-enablement: UNCONFIGURED
     line-voltage-v: '122.0'
     service-voltage-v: '244.0'

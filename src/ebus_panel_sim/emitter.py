@@ -1414,8 +1414,44 @@ class Emitter:
             time_zone=panel_phys.time_zone,
             uptime_s=tick.envelope.uptime_s,
         )
+        # ``import-limit`` is the spec's effective limit: the min() across the
+        # constraints active this tick, and ``binding-constraint`` names the class
+        # that set it. Only the amps-native limits this package models can bind;
+        # ``doe`` and ``voltage-response`` are not modelled, so neither can be the
+        # minimum here. An UNCONFIGURED or DISABLED limit is not active and is not
+        # a candidate, which is why a panel that commissions nothing still
+        # publishes the uncommissioned 0.0 / NONE it published before.
+        active_limits: list[tuple[float, str]] = []
+        if (
+            panel_phys.feed_import_limit_enablement == "ENABLED"
+            and panel_phys.feed_import_limit_a is not None
+        ):
+            # The FSR is the always-on floor: enabled is enough, no further gate.
+            active_limits.append((panel_phys.feed_import_limit_a, "FSR"))
+        if (
+            panel_phys.off_grid_import_limit_enablement == "ENABLED"
+            and panel_phys.off_grid_import_limit_a is not None
+            and not tick.grid_online
+        ):
+            active_limits.append((panel_phys.off_grid_import_limit_a, "OFF_GRID"))
+        import_limit_a, binding_constraint = min(active_limits) if active_limits else (0.0, "NONE")
         pcs = EbusPanelPcs(
             main_breaker_rating_a=panel_phys.main_breaker_rating_a,
+            import_limit_a=import_limit_a,
+            binding_constraint=binding_constraint,
+            feed_import_limit_a=(
+                panel_phys.feed_import_limit_a
+                if panel_phys.feed_import_limit_enablement == "ENABLED"
+                and panel_phys.feed_import_limit_a is not None
+                else 0.0
+            ),
+            feed_import_limit_enablement=(
+                panel_phys.feed_import_limit_enablement or "UNCONFIGURED"
+            ),
+            # The FSR cannot be lost, so it enforces whenever it is ENABLED.
+            feed_import_limit_active=panel_phys.feed_import_limit_enablement == "ENABLED",
+            enabled=bool(panel_phys.pcs_enabled),
+            active=bool(panel_phys.pcs_active),
             dominant_power_source=(
                 self._dominant_power_source_override
                 if self._dominant_power_source_override is not None

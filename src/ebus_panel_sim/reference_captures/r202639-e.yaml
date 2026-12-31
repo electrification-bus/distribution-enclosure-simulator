@@ -24,6 +24,10 @@ devices:
     off-grid-import-limit-enablement: 'UNCONFIGURED'
     unvalued: 'pcs/operator-import-limit'
     operator-import-limit-enablement: 'UNCONFIGURED'
+    feed-import-limit-enablement: 'ENABLED'
+    feed-import-limit-a: '180.0'
+    pcs-enabled: 'true'
+    pcs-active: 'true'
 - class: lugs
   id: lugs-upstream
   name: Upstream lugs
