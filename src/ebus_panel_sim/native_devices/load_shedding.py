@@ -3,7 +3,7 @@
 When the grid goes offline, circuits with shedding priorities below the active
 SOC threshold are forcibly opened. The shedding decisions are emitter-domain
 because they're a deterministic configured response: given (grid_state, BESS
-SOC, per-circuit priority), the shed set is computable without producer
+SOC, per-circuit priority), the shed set is computable without publisher
 intervention.
 
 ``decide_shed`` is a pure function used by ``Emitter.publish_tick`` to drive

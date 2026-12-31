@@ -392,7 +392,7 @@ def test_the_deprecation_names_the_offending_instances() -> None:
 def test_feed_is_silent_and_wins_over_the_alias() -> None:
     """The current name must not warn, and must win when both are present.
 
-    Precedence matters more than it looks: a producer migrating off the alias
+    Precedence matters more than it looks: a publisher migrating off the alias
     will pass both for a release, and the new key is the one they mean.
     """
     with warnings.catch_warnings():

@@ -1,6 +1,6 @@
-"""Producer-supplied device identity manifest.
+"""Publisher-supplied device identity manifest.
 
-Frozen, immutable declaration of which entity instances exist on a panel. The producer
+Frozen, immutable declaration of which entity instances exist on a panel. The publisher
 hands one to ``Emitter`` at construction; the emitter validates it against the vendored
 mapping descriptors and profiles. Manifest mutations require emitter restart (no live
 mutation API).

@@ -1,15 +1,15 @@
-"""Per-instance energy accumulator with producer-supplied seed values.
+"""Per-instance energy accumulator with publisher-supplied seed values.
 
-Each tick the producer reports an instantaneous power for an instance. The
+Each tick the publisher reports an instantaneous power for an instance. The
 integrator advances ``produced_wh`` and ``consumed_wh`` based on the elapsed
 time since that instance's last tick, computed from ``current_time`` (epoch
-seconds) the producer pushes. Power-sign convention matches the rest of the
+seconds) the publisher pushes. Power-sign convention matches the rest of the
 emitter: positive = consumption (load), negative = production (PV/V2G).
 
 Seeding:
 - ``register(instance_id)`` initializes the integrator at zero.
 - ``seed(instance_id, *, consumed_wh, produced_wh)`` overwrites the running
-  accumulators (typical use: producer reads last-known values from persistent
+  accumulators (typical use: publisher reads last-known values from persistent
   storage and seeds at startup before the first tick).
 - The manifest's ``initial-consumed-wh`` / ``initial-produced-wh`` keys are a
   declarative alternative; ``Emitter`` calls ``seed()`` from those at startup.
@@ -63,7 +63,7 @@ class EnergyIntegrator:
         # overwrites the energy values, the time bookkeeping persists.
 
     def observe(self, instance_id: str, power_w: float, current_time: float) -> None:
-        """Advance the integrator for ``instance_id`` with the producer's signed
+        """Advance the integrator for ``instance_id`` with the publisher's signed
         ``power_w`` reported at ``current_time``. The first call for an instance
         establishes ``last_tick_time_s`` without integrating."""
         if instance_id not in self._states:

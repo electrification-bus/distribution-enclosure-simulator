@@ -1,7 +1,10 @@
-"""Wire publisher — the per-tick diff/publish loop over the SDK device tree.
+"""The per-tick diff/publish loop over the SDK device tree.
 
-The emitter hands the publisher a ``PropertyBag`` of this tick's full property
-values. The publisher diffs against the prior tick and, for each changed
+Named for what it does to the tree, not for the eBus publisher role: that is
+the caller driving ``Emitter.publish_tick`` (see ``tick_inputs``).
+
+The emitter hands ``Publisher`` a ``PropertyBag`` of this tick's full property
+values. ``Publisher`` diffs against the prior tick and, for each changed
 property, calls its ebus-sdk ``Property.set_value``: the SDK encodes the value
 and publishes the retained topic through the root device's shared MQTT client.
 

@@ -13,7 +13,7 @@ name = "ebus-panel-sim"
 # dynamically below). Bump it in ONE place; publish.yml fails the release if the
 # git tag disagrees. Matches the convention across the eBus family.
 dynamic = ["version"]
-description = "Producer-side Homie publisher with embedded behaviour runtime for the eBus convention"
+description = "Homie 5 publisher for the eBus convention, with an embedded behaviour runtime"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

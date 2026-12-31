@@ -1,7 +1,7 @@
 """A PV inverter no circuit feeds: AC-coupled solar upstream of the panel.
 
 That production reaches the site beside the main lugs, never through a circuit, so
-the producer gives it per tick in ``TickInputs.pv``, keyed by a ``pv`` instance whose
+the publisher gives it per tick in ``TickInputs.pv``, keyed by a ``pv`` instance whose
 manifest has no ``feed``. Values are in the PV's own frame, positive while
 producing."""
 
@@ -372,7 +372,7 @@ def test_without_a_battery_the_grid_takes_what_the_uncircuited_pv_leaves(
 def test_off_grid_uncircuited_pv_covers_load_before_the_battery() -> None:
     """Off grid the battery only discharges, so the flows balance while the PV is no
     more than the load, as here: the PV covers part of it and the battery the rest.
-    Curtailing any surplus is the producer's, as generating it is."""
+    Curtailing any surplus is the publisher's, as generating it is."""
     flows = (
         _emitter(_manifest())
         .publish_tick(

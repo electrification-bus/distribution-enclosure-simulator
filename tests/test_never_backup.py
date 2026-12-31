@@ -123,7 +123,7 @@ def _priority_declaration(graph: BuiltGraph, cid: str) -> dict[str, object]:
 
 
 def _emitter(*circuits: DeviceInstance) -> Emitter:
-    """No producer handlers, so the emitter's own internal ones are exercised."""
+    """No publisher handlers, so the emitter's own internal ones are exercised."""
     return Emitter(DeviceManifest(instances=(_panel(), *circuits)), SetterRegistry())
 
 
@@ -203,7 +203,7 @@ def test_a_never_backup_circuit_publishes_off_grid(rec: PahoRecorder) -> None:
 
 def test_a_never_backup_circuit_refuses_a_priority_set() -> None:
     """Defence in depth behind the declaration: a handler reached anyway --
-    from a producer's own routing, or a broker that delivers to an
+    from a publisher's own routing, or a broker that delivers to an
     unsubscribed topic -- must not move a commissioned circuit off
     `OFF_GRID`."""
     setters = SetterRegistry()
@@ -403,7 +403,7 @@ def test_never_backup_with_another_priority_is_rejected(priority: str) -> None:
     """A commissioned circuit *is* permanently `OFF_GRID`; a manifest that
     locks one at another value states two contradictory things about the same
     commissioning state. Rejected rather than silently rewritten, so the
-    published priority is always the one the producer wrote."""
+    published priority is always the one the publisher wrote."""
     manifest = DeviceManifest(
         instances=(_panel(), _circuit("well_pump", priority=priority, never_backup="true")),
     )
@@ -412,7 +412,7 @@ def test_never_backup_with_another_priority_is_rejected(priority: str) -> None:
 
 
 def test_never_backup_false_leaves_the_priority_free() -> None:
-    """Producers write the key out explicitly, `false` included."""
+    """Publishers write the key out explicitly, `false` included."""
     manifest = DeviceManifest(
         instances=(_panel(), _circuit("kitchen", priority="NEVER", never_backup="false")),
     )

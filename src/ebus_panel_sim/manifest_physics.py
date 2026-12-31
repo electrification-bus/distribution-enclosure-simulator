@@ -1,6 +1,6 @@
 """Typed accessor over ``DeviceInstance.metadata`` for physics-relevant fields.
 
-The producer puts strings in ``DeviceInstance.metadata``; the emitter reads them
+The publisher puts strings in ``DeviceInstance.metadata``; the emitter reads them
 through this view. One central place to define every key the emitter consumes,
 its parser, its default, and its validation rules. Adding a new physics field
 is a one-line addition here plus a docs note in the README.
@@ -52,7 +52,7 @@ class PanelPhysics:
     islandable: bool
     # ``flat`` = legacy single-Homie-device shape (one device, many nodes).
     # ``parent-child`` = post-migration shape where children become separate
-    # Homie devices. Producer-overridable via metadata key ``schema-topology``.
+    # Homie devices. Publisher-overridable via metadata key ``schema-topology``.
     topology: Literal["flat", "parent-child"] = "flat"
     # From `_panel_wire_values`; see `WIRE_VALUE_PATHS`.
     wire_values: dict[str, str] = field(default_factory=dict)
@@ -219,14 +219,14 @@ def _warn_deprecated_keys(manifest: DeviceManifest) -> None:
 
     Deliberately not raised from the leaf that reads the key. Python's default
     filter only *shows* a ``DeprecationWarning`` attributed to ``__main__``, so
-    where the warning appears to come from decides whether the producer ever
+    where the warning appears to come from decides whether the publisher ever
     sees it at all. Warning from ``_feed`` attributes it to this module, which
     both blames the wrong file and hides it outside a test runner: a deprecation
     nobody can see is worse than none, because it lets us believe we gave notice.
 
     Raising it here, once, from the public constructor puts the blame on the
     caller's own line. ``stacklevel=3`` walks this frame and ``__init__``'s. A
-    producer who goes through ``Emitter`` instead lands on the emitter's
+    publisher who goes through ``Emitter`` instead lands on the emitter's
     construction of this view rather than their own line, which is the one case
     this cannot fix from a single site: there is no stack depth that is correct
     for both entry points.
@@ -355,7 +355,7 @@ def relay_locked(md: dict[str, str]) -> bool:
     commissioning flag on the hardware this models -- SPAN publishes
     ``relay-controllable = !always-on`` -- and they differ here only in the
     operator's intent. The explicit ``always-on`` key is OR'd rather than
-    consulted as a default because producers write it out: a clone of a real
+    consulted as a default because publishers write it out: a clone of a real
     panel emits ``always-on: "false"`` beside ``relay-behavior:
     non-controllable``, and a default chain would let that unlock the circuit.
 
@@ -682,7 +682,7 @@ def _parse_circuit(inst: DeviceInstance) -> CircuitPhysics:
     # about one commissioning state, and there is no way to publish both. Having
     # the lock quietly override the declared value would be the same class of
     # defect this key exists to fix -- a published priority nobody wrote -- and
-    # would hide the producer's mistake instead of naming it. This way the
+    # would hide the publisher's mistake instead of naming it. This way the
     # published value is always the one the manifest declares.
     if is_never_backup and priority != "OFF_GRID":
         raise ManifestValidationError(

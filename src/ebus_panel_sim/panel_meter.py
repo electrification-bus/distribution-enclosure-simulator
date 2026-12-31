@@ -142,7 +142,7 @@ _RUN_OFF = "PANEL_OFF_GRID"
 def circuit_solar_w(powers: Mapping[str, float], solar_circuits: frozenset[str] | None) -> float:
     """The solar a panel takes from its circuits, positive while producing.
 
-    ``powers`` are circuit powers in the producer's sign (positive = consuming).
+    ``powers`` are circuit powers in the publisher's sign (positive = consuming).
     With ``solar_circuits`` it is those circuits' powers negated, a standby draw
     included; without it, every circuit producing. ``resolve`` books ``pv`` from
     it, and ``panel-sim-capture`` reads it back out of a published ``pv``."""

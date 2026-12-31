@@ -546,7 +546,7 @@ def ticks_from_samples(
 
     Device IDs match ``definition_from_tree(tree, mask=mask)``, and ``variant`` is
     the definition's, defaulting as ``definition_from_tree``'s does. A circuit's power
-    is its published ``meter/active-power`` negated back to the producer's sign
+    is its published ``meter/active-power`` negated back to the publisher's sign
     (positive = consuming); an EVSE draws what the tick gives its feeding circuit; the grid
     is offline when a MID reports ``grid/islanding-state`` ``OFF_GRID`` or
     ``grid/grid-state`` ``DOWN`` or, without a MID, the panel's main relay is
@@ -781,7 +781,7 @@ class _Mapper:
 
     def circuit_powers(self, sample: Tree) -> dict[str, float]:
         """Each branch circuit's power in ``sample``, by published ID, in the
-        producer's sign: its ``meter/active-power`` negated, and each shared meter's
+        publisher's sign: its ``meter/active-power`` negated, and each shared meter's
         reading split equally among the circuits publishing it, as a tick gives
         them (``ticks_from_samples``). A circuit feeding a battery is left out,
         since the simulated battery's dispatch accounts for it."""

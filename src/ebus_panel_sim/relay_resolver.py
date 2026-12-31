@@ -35,7 +35,7 @@ canonical eBus ``switch/relay-requester`` domain:
   carve-out for how the circuit came to be ``OFF_GRID``
 - ``NONE`` for the default-CLOSED state
 
-The producer never sees /set commands. ``Emitter`` registers internal handlers
+The publisher never sees /set commands. ``Emitter`` registers internal handlers
 for ``circuit.switch/relay`` and ``circuit.load-shed/priority``; those handlers
 call ``RelayResolver.set_user_override`` (and the priority equivalent on a
 sibling state map).

@@ -165,7 +165,7 @@ def test_readme_asyncio_driver_recipe_executes() -> None:
 def test_every_readme_python_block_at_least_parses(block: str) -> None:
     """Blocks this suite does not execute must still be syntactically real.
 
-    Weaker than execution, and deliberately so: some blocks describe a producer
+    Weaker than execution, and deliberately so: some blocks describe a publisher
     loop that never terminates. Parsing is what can be checked for all of them,
     and it still catches a fenced block that was never run at all. Top-level
     ``await`` is allowed, since an async recipe is legitimate documentation.

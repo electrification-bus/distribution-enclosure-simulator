@@ -55,7 +55,7 @@ def _panel() -> DeviceInstance:
 
 
 def _never_priority_circuit() -> DeviceInstance:
-    """An ordinary circuit at `NEVER` priority — the manifest every producer
+    """An ordinary circuit at `NEVER` priority — the manifest every publisher
     already writes. No commissioning key of any kind."""
     return DeviceInstance(
         "circuit",
@@ -84,7 +84,7 @@ def test_a_never_priority_circuit_is_settable_and_not_never_backup(
     cannot mean both at once, and the capture settles which one is real: both of
     its `NEVER`-priority circuits publish `$settable = true`.
 
-    Asserted through what a consumer actually reads — the snapshot the producer
+    Asserted through what a consumer actually reads — the snapshot the publisher
     reads back, and the `$description` this emitter puts on the broker — rather
     than against the graph builder, so it covers the whole path from manifest to
     wire. Run in both variants because neither publishes a `never-backup`

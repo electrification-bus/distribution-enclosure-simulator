@@ -86,7 +86,7 @@ def _bess_inst(instance_id: str = "abc-123-bess") -> DeviceInstance:
 
 def _registry() -> SetterRegistry:
     """Stub setter registry — handlers do nothing. The Emitter's own internal
-    handlers fill any gaps; producer-supplied handlers (these) win."""
+    handlers fill any gaps; publisher-supplied handlers (these) win."""
     setters = SetterRegistry()
 
     def _noop(entity_class: str, instance_id: str, prop: str, value: object) -> None:
@@ -193,7 +193,7 @@ def test_publish_tick_relay_open_zeros_power(emitter_no_bess: Emitter) -> None:
     assert snap.circuits["kitchen"].instant_power_w == 0.0
     assert snap.circuits["kitchen"].relay_state == "OPEN"
     assert snap.circuits["kitchen"].relay_requester == "USER"
-    # Grid power follows the gated value, not the producer's reported value.
+    # Grid power follows the gated value, not the publisher's reported value.
     assert snap.meter.instant_grid_power_w == 0.0
 
 
@@ -533,7 +533,7 @@ def test_shed_clears_when_grid_recovers() -> None:
 
 
 def test_internal_setters_registered_when_no_producer_handler() -> None:
-    """Producer can pass an empty SetterRegistry — Emitter fills in defaults
+    """Publisher can pass an empty SetterRegistry — Emitter fills in defaults
     for the settable properties from its own internal state."""
     manifest = DeviceManifest(instances=(_panel_inst(), _circuit_inst()))
     setters = SetterRegistry()
@@ -606,7 +606,7 @@ def test_internal_priority_setter_changes_shed_decision() -> None:
 
 
 def test_producer_handler_takes_precedence_over_internal() -> None:
-    """If the producer registered its own handler, the emitter does NOT clobber it."""
+    """If the publisher registered its own handler, the emitter does NOT clobber it."""
     captured: list[str] = []
 
     def producer_handler(
@@ -628,7 +628,7 @@ def test_producer_handler_takes_precedence_over_internal() -> None:
     assert handler is producer_handler
     handler("circuit", "kitchen", "circuit/relay", True)
     assert captured == ["True"]
-    # Internal RelayResolver was NOT updated since producer handler ran instead.
+    # Internal RelayResolver was NOT updated since publisher handler ran instead.
     relay_state, _req = em.relays.state("kitchen")
     assert relay_state == RelayState.CLOSED  # default
 
