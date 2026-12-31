@@ -7,13 +7,17 @@ read the ``rec`` recorder (payloads are ``str``, QoS 2)."""
 from __future__ import annotations
 
 import json
+from typing import get_args
 
 import pytest
 
 from ebus_panel_sim import (
+    BESSCommunication,
     BESSConfig,
+    CloudConnection,
     DeviceInstance,
     DeviceManifest,
+    DoorState,
     Emitter,
     EmitterStateError,
     LoadSheddingConfig,
@@ -22,6 +26,7 @@ from ebus_panel_sim import (
     SetterRegistry,
     TickInputs,
 )
+from ebus_panel_sim.wire.profile_loader import load_profiles
 
 from .conftest import PahoRecorder
 
@@ -328,14 +333,20 @@ def test_seed_bess_soe_wrong_id_raises(emitter_with_bess: Emitter) -> None:
         emitter_with_bess.seed_bess_soe("wrong-id", soe_kwh=1.0)
 
 
-def test_envelope_overrides_propagate(emitter_no_bess: Emitter) -> None:
+def test_envelope_overrides_propagate(emitter_no_bess: Emitter, rec: PahoRecorder) -> None:
+    """An override reaches the snapshot AND the wire.
+
+    This asserted the snapshot alone and passed while carrying
+    ``cloud_connection="DISCONNECTED"``, which ``status/cloud-connection``'s format
+    does not list, so the model round-tripped a value the panel could not publish.
+    The published topics are asserted here for that reason."""
     emitter_no_bess.start()
     env = PanelEnvelopeTick(
         door_state="OPEN",
         proximity_proven=False,
         wifi_ssid="MyHouse",
         eth0_link=False,
-        cloud_connection="DISCONNECTED",
+        cloud_connection="UNCONNECTED",
     )
     snap = emitter_no_bess.publish_tick(
         TickInputs(current_time=0.0, grid_online=True, circuits={"kitchen": 500.0}, envelope=env),
@@ -344,7 +355,9 @@ def test_envelope_overrides_propagate(emitter_no_bess: Emitter) -> None:
     assert snap.door.proximity_proven is False
     assert snap.status.wifi_ssid == "MyHouse"
     assert snap.status.eth0_link is False
-    assert snap.status.cloud_connection == "DISCONNECTED"
+    assert snap.status.cloud_connection == "UNCONNECTED"
+    assert rec.retained["ebus/5/abc-123/door/state"] == "OPEN"
+    assert rec.retained["ebus/5/abc-123/status/cloud-connection"] == "UNCONNECTED"
 
 
 def test_load_shed_off_grid_opens_off_grid_priority_circuit() -> None:
@@ -758,3 +771,51 @@ def test_downstream_lugs_meter_is_positive_when_the_panel_feeds_the_subpanel() -
     up = snap.lugs["lugs-upstream"]
     assert up.active_power_w == pytest.approx(2500.0)
     assert up.imported_energy_wh == pytest.approx(2500.0)
+
+
+@pytest.mark.parametrize(
+    ("field", "bad"),
+    [("door_state", "AJAR"), ("cloud_connection", "DISCONNECTED")],
+)
+def test_an_envelope_enum_outside_its_format_is_refused(
+    emitter_no_bess: Emitter, field: str, bad: str
+) -> None:
+    """An envelope enum the property's format does not list is refused before any
+    state moves, as ``bess_communication`` is.
+
+    Both values are the plausible wrong word rather than nonsense: a door can be
+    ajar, and ``DISCONNECTED`` reads as the opposite of ``CONNECTED`` while the
+    format's word is ``UNCONNECTED``. Unrefused, the SDK declines to publish the
+    value and the publisher commits the diff anyway, so the broker keeps the
+    previous value and the next tick carrying the same one diffs to nothing."""
+    emitter_no_bess.start()
+    env = PanelEnvelopeTick(**{field: bad})  # type: ignore[arg-type]
+    with pytest.raises(EmitterStateError, match=f"{field} {bad!r}: expected one of"):
+        emitter_no_bess.publish_tick(
+            TickInputs(
+                current_time=0.0, grid_online=True, circuits={"kitchen": 500.0}, envelope=env
+            )
+        )
+
+
+@pytest.mark.parametrize(
+    ("alias", "entity_class", "path"),
+    [
+        (DoorState, "panel", "door/state"),
+        (CloudConnection, "panel", "status/cloud-connection"),
+        (BESSCommunication, "bess", "status/communication-state"),
+    ],
+)
+def test_an_envelope_enum_alias_lists_exactly_its_property_s_format(
+    alias: object, entity_class: str, path: str
+) -> None:
+    """Each alias and the profile's declared format are derived from each other's
+    source, never restated: a catalog that gains or loses an enum member and an
+    alias that does not fails here rather than at a consumer."""
+    capability, prop = path.split("/")
+    declared = (
+        load_profiles(variant="span")[entity_class].capabilities[capability].properties[prop]
+    )
+    assert declared.datatype == "enum"
+    assert declared.format is not None
+    assert set(get_args(alias)) == set(declared.format.split(","))

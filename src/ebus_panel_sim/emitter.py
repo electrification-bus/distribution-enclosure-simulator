@@ -65,7 +65,13 @@ from ebus_panel_sim.snapshot import (
     EbusPvSnapshot,
     EbusRemoteCtSnapshot,
 )
-from ebus_panel_sim.tick_inputs import BESSCommunication, TickInputs
+from ebus_panel_sim.tick_inputs import (
+    BESSCommunication,
+    CloudConnection,
+    DoorState,
+    PanelEnvelopeTick,
+    TickInputs,
+)
 from ebus_panel_sim.wire._sdk_seam import (
     MqttClient,
     MqttDeviceTransport,
@@ -92,6 +98,8 @@ clears an active ``shed/asserted-islanding-state`` back to ``NONE``."""
 
 _ASSERTABLE_ISLANDING_STATES: Final = frozenset({"ON_GRID", "OFF_GRID"})
 _BESS_COMMUNICATION_STATES: Final[frozenset[str]] = frozenset(get_args(BESSCommunication))
+_DOOR_STATES: Final[frozenset[str]] = frozenset(get_args(DoorState))
+_CLOUD_CONNECTIONS: Final[frozenset[str]] = frozenset(get_args(CloudConnection))
 # A SPAN panel declares the catalog's full enum on a connection status but reports
 # only these values there (SPAN-API-Client-Docs specs/r202633/homie-schema.json).
 _SPAN_REPORTED_LINK_STATUSES: Final = frozenset({"OK", "LOST"})
@@ -1018,6 +1026,7 @@ class Emitter:
         self._last_snapshot = snapshot
 
     def _build_snapshot_from_tick(self, tick: TickInputs) -> EbusPanelSnapshot:
+        self._validate_envelope(tick.envelope)
         self._validate_bess_communication(tick.bess_communication)
         self._validate_bess_pv(tick.bess_pv)
         self._validate_pv(tick.pv)
@@ -1532,6 +1541,30 @@ class Emitter:
             mid=mid_snaps,
             remote_ct=remote_ct_snaps,
         )
+
+    def _validate_envelope(self, envelope: PanelEnvelopeTick) -> None:
+        """Refuse an envelope enum outside its catalog format, before any state moves.
+
+        ``door/state`` and ``status/cloud-connection`` are enum properties, and the
+        SDK refuses an outbound value their format does not list rather than
+        publishing it. The publisher commits the whole diff either way, so a refused
+        value leaves the broker holding the previous one while the next tick carrying
+        the same value diffs to nothing: the panel would go on publishing a value the
+        producer had replaced, with one warning at the first tick and silence after.
+        Refusing here, as ``bess_communication`` is refused, keeps that unreachable.
+
+        ``UNCONNECTED`` is the catalog's word for a panel that is not connected;
+        ``DISCONNECTED`` is the obvious guess and is not one of the values."""
+        if envelope.door_state not in _DOOR_STATES:
+            raise EmitterStateError(
+                f"TickInputs.envelope.door_state {envelope.door_state!r}: expected one of "
+                f"{sorted(_DOOR_STATES)!r}"
+            )
+        if envelope.cloud_connection not in _CLOUD_CONNECTIONS:
+            raise EmitterStateError(
+                f"TickInputs.envelope.cloud_connection {envelope.cloud_connection!r}: "
+                f"expected one of {sorted(_CLOUD_CONNECTIONS)!r}"
+            )
 
     def _validate_bess_communication(self, links: Mapping[str, str]) -> None:
         """Refuse a tick naming a battery that is not configured, or a link health
