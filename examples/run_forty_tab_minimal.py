@@ -1,6 +1,6 @@
 """Run the 40-tab enclosure simulator against an eBus MQTT broker.
 
-Producer-shaped: loads a panel definition and its ticks, builds a (synchronous)
+Publisher-shaped: loads a panel definition and its ticks, builds a (synchronous)
 Emitter from the definition, publishes the ticks, then reads the retained tree
 back through an ebus-sdk Controller and prints it as a sorted ``topic payload``
 map.

@@ -128,7 +128,7 @@ def _live_tree(mock_paho: MagicMock) -> tuple[Emitter, _QueuedBroker]:
 
 
 def test_ungraceful_stop_leaves_the_root_lost(rec: PahoRecorder) -> None:
-    """A producer that died must not leave the tree claiming ``ready``."""
+    """A publisher that died must not leave the tree claiming ``ready``."""
     _started().stop(graceful=False)
     assert rec.retained[ROOT_STATE] == "lost"
 
@@ -165,7 +165,7 @@ def test_ungraceful_stop_uses_the_sdk_will_descriptor(rec: PahoRecorder) -> None
 
 def test_ungraceful_stop_publishes_lost_retained(rec: PahoRecorder) -> None:
     """Retained, or a consumer joining after the death sees nothing at all and
-    cannot distinguish a dead producer from one that never existed."""
+    cannot distinguish a dead publisher from one that never existed."""
     _started().stop(graceful=False)
     lost = [(t, d, q, r) for (t, d, q, r) in rec.published if t == ROOT_STATE and d == "lost"]
     assert lost, "no $state=lost publish reached the transport"

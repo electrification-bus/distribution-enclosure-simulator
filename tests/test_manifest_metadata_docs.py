@@ -1,6 +1,6 @@
 """The README's metadata table must name the keys the parser actually reads.
 
-That table is a contract: a producer builds a `DeviceManifest` by following it.
+That table is a contract: a publisher builds a `DeviceManifest` by following it.
 It had drifted, and the failure modes were both bad. Two documented keys did not
 exist (`pv`'s `nameplate-capacity-w`, `evse`'s `product-name`), so a manifest
 built by following the table raised. Three more were accepted and silently

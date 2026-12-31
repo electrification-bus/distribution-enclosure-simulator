@@ -1,4 +1,4 @@
-"""ebus-panel-sim — producer-side Homie wire publisher with native-device runtime.
+"""ebus-panel-sim — Homie 5 wire publisher with a native-device runtime.
 
 Architecture (v0.3.0):
 
@@ -15,7 +15,7 @@ Architecture (v0.3.0):
   resolve circuit relay state, integrate energy, derive per-leg currents, and
   aggregate panel-level fields.
 
-Producer contract (v0.3.0): build a ``DeviceManifest`` once at startup, then call
+Publisher contract (v0.3.0): build a ``DeviceManifest`` once at startup, then call
 ``Emitter.publish_tick(TickInputs)`` each tick with signed circuit/EVSE powers,
 ``current_time``, and ``grid_online``. The emitter does the rest."""
 
@@ -103,7 +103,7 @@ from ebus_panel_sim.wire.set_router import SetterHandler, SetterRegistry
 # Single source of truth for the distribution version: pyproject reads it from here
 # via `[tool.hatch.version]`, and publish.yml refuses to release when the git tag
 # disagrees. Bump it in this one place. Note this is the PACKAGE version and is
-# distinct from the producer-contract version the docstrings above refer to.
+# distinct from the publisher-contract version the docstrings above refer to.
 __version__ = "0.12.0"
 
 __all__ = [

@@ -1,7 +1,7 @@
 """Setter registry, ``/set`` coverage validation, and SDK callback wiring.
 
 ebus-sdk owns the ``/set`` subscription and payload decode (empty-string ``0x00``
-convention + JSON-schema validation); this module owns the producer-facing
+convention + JSON-schema validation); this module owns the publisher-facing
 fan-in:
 
 * ``SetterRegistry`` — sync handlers keyed by ``(entity_class, property_path)``.

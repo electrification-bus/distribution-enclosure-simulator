@@ -1,11 +1,11 @@
 """Per-tick snapshot dataclasses — emitter-internal data model.
 
 The emitter constructs these inside ``publish_tick`` from ``TickInputs`` plus
-manifest physics, native device state, and integrated accumulators. Producers
+manifest physics, native device state, and integrated accumulators. Publishers
 do not build snapshots directly; they push ``TickInputs`` and read state back
 via ``Emitter.last_snapshot``. The snapshot is the cache key for the wire-layer
 property differ: only fields that change between ticks are republished. The
-``Ebus-`` prefix reflects the producer-side data model for the eBus convention;
+``Ebus-`` prefix reflects the publisher-side data model for the eBus convention;
 the shape is residential-energy-panel-generic (panel + circuits + battery + PV
 + EVSE + PCS) and is decoupled from any specific transport profile.
 

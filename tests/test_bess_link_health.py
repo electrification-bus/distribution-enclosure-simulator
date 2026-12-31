@@ -101,7 +101,7 @@ def _config(instance_id: str) -> BESSConfig:
 
 
 def _emitter(setters: SetterRegistry | None = None, variant: Variant = "span") -> Emitter:
-    """No producer handlers, so the emitter's own assertion handler is exercised."""
+    """No publisher handlers, so the emitter's own assertion handler is exercised."""
     em = Emitter(
         _manifest(),
         setters if setters is not None else SetterRegistry(),

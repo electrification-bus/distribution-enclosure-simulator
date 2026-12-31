@@ -3,7 +3,7 @@
 Configuration is supplied at construction (via ``Emitter(bess_configs=...)``) and
 mutable mid-run via ``Emitter.update_bess_config``. Per-tick context — grid
 state, instantaneous load demand, instantaneous PV available, current_time —
-is pushed by the producer via ``Emitter.publish_tick``; the emitter calls
+is pushed by the publisher via ``Emitter.publish_tick``; the emitter calls
 ``BESSDevice.tick`` and writes the resulting ``EbusBatterySnapshot`` into the
 internal snapshot.
 
@@ -23,7 +23,7 @@ DispatchState = Literal["charging", "discharging", "idle"]
 
 @dataclass(slots=True)
 class BESSConfig:
-    """BESS device configuration. Producer supplies at construction; mutation through
+    """BESS device configuration. Publisher supplies at construction; mutation through
     ``BESSDevice.update_config`` takes effect on the next tick."""
 
     instance_id: str

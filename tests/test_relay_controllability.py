@@ -73,7 +73,7 @@ def _circuit(
     always_on: str | None = None,
 ) -> DeviceInstance:
     """A circuit instance. ``always_on=None`` omits the key entirely, which is
-    what a hand-written manifest does; the producers we know write it
+    what a hand-written manifest does; the publishers we know write it
     explicitly, which is why the tests below cover both."""
     metadata = {
         "tab-numbers": tabs,
@@ -109,7 +109,7 @@ def _relay_declaration(graph: BuiltGraph, cid: str) -> dict[str, object]:
 
 
 def _registry() -> SetterRegistry:
-    """No producer handlers, so the Emitter's own internal ones are exercised."""
+    """No publisher handlers, so the Emitter's own internal ones are exercised."""
     return SetterRegistry()
 
 
@@ -150,7 +150,7 @@ def test_explicit_always_on_metadata_locks_a_controllable_circuit() -> None:
 
 
 def test_explicit_always_on_false_does_not_unlock_a_non_controllable_circuit() -> None:
-    """The producers write this key explicitly. A default-chain fix would leave
+    """The publishers write this key explicitly. A default-chain fix would leave
     every such circuit unlocked, which is every circuit a real-panel clone
     produces for a locked breaker."""
     circuit = _circuit("solar", relay_behavior="non-controllable", always_on="false")

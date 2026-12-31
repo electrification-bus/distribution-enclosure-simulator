@@ -1,6 +1,6 @@
 """Public Emitter facade — wire-layer publisher with native-device runtime.
 
-The producer hands the emitter a small per-tick driving signal via
+The publisher hands the emitter a small per-tick driving signal via
 ``publish_tick(TickInputs)``: signed power per circuit/EVSE, current_time,
 grid_online, panel envelope, battery link health, the PV a hybrid battery's
 inverter takes, the production of ``pv`` devices no circuit feeds. The emitter
@@ -10,7 +10,7 @@ integrates energy via ``EnergyIntegrator``, aggregates panel-level fields via
 MQTT.
 
 The internal snapshot type (``EbusPanelSnapshot`` and friends) is used for the
-diff cache and read-back via ``last_snapshot``; producers do not construct it."""
+diff cache and read-back via ``last_snapshot``; publishers do not construct it."""
 
 from __future__ import annotations
 
@@ -367,7 +367,7 @@ class Emitter:
         # handlers bind, which must happen before setter-coverage validation). ----
         # BESS is pluralized: a panel can host multiple battery devices (e.g. a
         # Powerwall plus an Enphase IQ, or two Powerwalls). Keyed by
-        # ``BESSConfig.instance_id``; duplicate IDs are a producer-side bug.
+        # ``BESSConfig.instance_id``; duplicate IDs are a publisher-side bug.
         self._bess: dict[str, BESSDevice] = {}
         for cfg in bess_configs:
             if cfg.instance_id in self._bess:
@@ -486,7 +486,7 @@ class Emitter:
                 self._bess[bess_id].set_soe(bphys.initial_soe_kwh)
 
         # Internal default /set handlers — registered BEFORE the setter-coverage
-        # check so it passes. Producer-supplied handlers always win (the helper
+        # check so it passes. Publisher-supplied handlers always win (the helper
         # checks .get() first).
         self._register_internal_setters(setter_registry)
 
@@ -695,7 +695,7 @@ class Emitter:
         self._started = True
 
     def publish_tick(self, tick_inputs: TickInputs) -> EbusPanelSnapshot:
-        """The producer-facing publish path. Builds the snapshot from the tick,
+        """The publisher-facing publish path. Builds the snapshot from the tick,
         publishes the Homie diff, and returns the snapshot for read-back."""
         if not self._started:
             raise EmitterStateError("Emitter.publish_tick() called before start()")
@@ -710,7 +710,7 @@ class Emitter:
         consumed_wh: float = 0.0,
         produced_wh: float = 0.0,
     ) -> None:
-        """Overwrite an instance's energy accumulators. Typical use: producer
+        """Overwrite an instance's energy accumulators. Typical use: publisher
         reads last-known values from persistent storage and seeds at startup
         before the first ``publish_tick`` call. A circuit sharing a meter seeds that
         meter's one register, which every circuit on it publishes. Raises
@@ -723,7 +723,7 @@ class Emitter:
     def seed_bess_soe(self, instance_id: str, soe_kwh: float) -> None:
         """Overwrite a BESS device's stored SOE. Raises ``EmitterStateError``
         if no BESS is configured or if ``instance_id`` is not among the
-        configured BESS instances — both are producer-side programming
+        configured BESS instances — both are publisher-side programming
         errors."""
         if not self._bess:
             raise EmitterStateError(
@@ -758,7 +758,7 @@ class Emitter:
           attached to a live client and is now a no-op. Build a new ``Emitter``
           to resume publishing.
 
-        Non-graceful: leave the tree looking like a producer that died, by
+        Non-graceful: leave the tree looking like a publisher that died, by
         publishing the root's ``$state=lost`` retained before dropping the
         connection. This is what a consumer test wants from a simulator, and it
         is emphatically NOT what a bare disconnect gives you: the Last Will fires
@@ -786,7 +786,7 @@ class Emitter:
         for a clean-slate re-run: each device's ``$state`` is cleared before its
         ``$description`` and values (Homie 5 device removal), leaves first, and no
         ``disconnected`` follows, since that would leave a ``$state`` with no
-        ``$description``. It applies to the graceful path only, since a producer
+        ``$description``. It applies to the graceful path only, since a publisher
         that died clears nothing. With ``mqtt_cfg=`` it waits for the broker to
         confirm the clears before disconnecting, bounded by a timeout sized to the
         tree (about 10 s for a full panel at QoS 2), and logs a warning if they are
@@ -908,12 +908,12 @@ class Emitter:
 
     def _register_internal_setters(self, registry: SetterRegistry) -> None:
         """Register default handlers for the settable properties when the
-        producer hasn't already supplied one. The handlers update emitter-
+        publisher hasn't already supplied one. The handlers update emitter-
         internal state (RelayResolver, the priority override map, the panel
         asserted-islanding override). The next ``publish_tick`` call reflects
         the change on the wire.
 
-        Producers needing custom routing register their own handler before
+        Publishers needing custom routing register their own handler before
         constructing the ``Emitter`` and the registry's existing entry wins."""
 
         def on_circuit_relay(
@@ -943,7 +943,7 @@ class Emitter:
             if instance_id in self._priority_locked:
                 # Absolute, exactly as `RelayResolver` drops a `/set` on a locked
                 # relay. The declaration already removes the `/set` subscription,
-                # so this covers the paths that do not go through it: a producer
+                # so this covers the paths that do not go through it: a publisher
                 # routing commands into the registry itself, or a broker
                 # delivering to a topic nothing subscribed.
                 return
@@ -1033,7 +1033,7 @@ class Emitter:
         panel_phys = self._physics.panel
         circuits_phys = self._physics.all_circuits()
 
-        # Step 1: aggregate inputs for BESS dispatch (pre-shed: use raw producer
+        # Step 1: aggregate inputs for BESS dispatch (pre-shed: use raw publisher
         # power, not gated, since shedding decisions DEPEND on BESS SOC). The PV a
         # hybrid battery's own inverter takes is solar the dispatch can use like
         # any other, though no circuit carries it, and so is the production of a PV
@@ -1101,7 +1101,7 @@ class Emitter:
                 self._relays.set_shed(cid, open_relay=True)
 
         # Step 4: resolve final relay state per circuit (locked > /set > shed
-        # > default-CLOSED) and gate producer-reported power.
+        # > default-CLOSED) and gate publisher-reported power.
         gated_powers: dict[str, float] = {}
         for cid in circuits_phys:
             raw_power = tick.circuits.get(cid, 0.0)
@@ -1290,7 +1290,7 @@ class Emitter:
 
         # Step 7b: Lugs snapshots — one per declared lugs instance. Per-leg
         # currents and power/energy come from the panel meter aggregation;
-        # ``direction`` and ``feed`` come from manifest physics. Producers that
+        # ``direction`` and ``feed`` come from manifest physics. Publishers that
         # only model a single lugs (most US split-phase setups) get a single
         # entry here; OPNsense-fed multi-lugs panels get one per device.
         lugs_snaps: dict[str, EbusLugsSnapshot] = {}

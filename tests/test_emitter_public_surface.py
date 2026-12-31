@@ -119,7 +119,7 @@ def test_imports_succeed() -> None:
 
 def test_emitter_init_fills_in_default_setter_handlers() -> None:
     """Emitter registers internal default handlers for the settable properties
-    when the producer hasn't supplied one. An empty SetterRegistry no longer
+    when the publisher hasn't supplied one. An empty SetterRegistry no longer
     triggers MissingSetterError."""
     setters = SetterRegistry()
     Emitter(_manifest(), setters)

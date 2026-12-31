@@ -25,7 +25,7 @@ That's it. The `.venv/` directory is created in the project root and `uv.lock` p
 ## Common Commands
 
 ```bash
-# Run the standalone example (a producer driving the emitter over a broker)
+# Run the standalone example (a publisher driving the emitter over a broker)
 uv run python examples/run_forty_tab_minimal.py
 
 # Run tests
@@ -45,7 +45,7 @@ uv add --group dev <pkg>  # dev only
 
 To check that a change is wire-neutral, compare the retained tree before and after it, but drop `$description.version` first: it is a wall-clock stamp, so two runs never match byte for byte otherwise. `tests/test_definition.py`'s `_stable` does this.
 
-This package is a producer library. Its one console entry point, `panel-sim-capture` (`[project.scripts]` in `pyproject.toml`), writes a panel definition from a published panel tree. The `examples/` directory is the runnable demonstration of correct output.
+This package is a publisher library. Its one console entry point, `panel-sim-capture` (`[project.scripts]` in `pyproject.toml`), writes a panel definition from a published panel tree. The `examples/` directory is the runnable demonstration of correct output.
 
 ## Pre-commit Hooks
 
@@ -63,7 +63,7 @@ Every commit is validated by:
 
 ## Emitter Internals
 
-The emitter is the **publisher** half of the eBus producer/emitter split: the producer (a simulator, a real gateway, or a modelling agent) computes the generation-side physics (solar curves, HVAC modulation, weather, battery schedules) and hands the emitter a per-tick driving signal via `TickInputs`. The emitter derives wire-facing telemetry from that signal and publishes it. It does **not** run the generation models itself.
+The emitter is the **publisher** half of the eBus publisher/emitter split: the publisher (a simulator, a real gateway, or a modelling agent) computes the generation-side physics (solar curves, HVAC modulation, weather, battery schedules) and hands the emitter a per-tick driving signal via `TickInputs`. The emitter derives wire-facing telemetry from that signal and publishes it. It does **not** run the generation models itself.
 
 ### Per-tick flow
 
@@ -75,7 +75,7 @@ Each tick, given `TickInputs` (signed power per circuit, current time, grid-onli
 4. Integrate energy in watt-hours per instance (`energy_integrator.py`).
 5. Translate the resulting snapshot into a `PropertyBag` and diff-publish (`wire/bag_builder.py`, `wire/property_bag.py`, `wire/publisher.py`).
 
-Device identity and static attributes come from the producer once at startup via the `DeviceManifest` (`manifest.py`); dynamic telemetry is derived here. The split is **identity = manifest, telemetry = derived from TickInputs**.
+Device identity and static attributes come from the publisher once at startup via the `DeviceManifest` (`manifest.py`); dynamic telemetry is derived here. The split is **identity = manifest, telemetry = derived from TickInputs**.
 
 ### Energy Accumulation
 
@@ -85,7 +85,7 @@ Energy integrates over time in watt-hours:
 delta_energy = power_watts * delta_seconds / 3600
 ```
 
-Consumed and produced energy are tracked separately per meter, seeded from producer-supplied starting values: each circuit's own, or one register for the circuits that share a multi-load breaker's meter where the variant publishes one.
+Consumed and produced energy are tracked separately per meter, seeded from publisher-supplied starting values: each circuit's own, or one register for the circuits that share a multi-load breaker's meter where the variant publishes one.
 
 ### Diffing
 
@@ -109,12 +109,12 @@ distribution-enclosure-simulator/
   examples/
     forty_tab_minimal.yaml     # Example panel definition file
     forty_tab_minimal.ticks.yaml  # Ticks that drive it
-    run_forty_tab_minimal.py   # Minimal standalone producer + emitter demo
+    run_forty_tab_minimal.py   # Minimal standalone publisher + emitter demo
   src/ebus_panel_sim/
     __init__.py                # Public surface
     emitter.py                 # Public Emitter facade (wire publisher + native runtime)
-    tick_inputs.py             # TickInputs: the producer/emitter per-tick contract
-    manifest.py                # Producer-supplied device identity manifest
+    tick_inputs.py             # TickInputs: the publisher/emitter per-tick contract
+    manifest.py                # Publisher-supplied device identity manifest
     manifest_physics.py        # Typed accessor over device metadata (physics fields)
     shared_hardware.py         # Circuits on one multi-load breaker: grouping and validation
     relay_resolver.py          # Per-circuit relay state with strict command precedence

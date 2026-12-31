@@ -1,7 +1,7 @@
 """A battery whose own inverter takes PV: solar DC-coupled into a hybrid inverter.
 
 That solar reaches the panel through the battery's AC terminals, never through a
-circuit, so the producer gives it per tick in ``TickInputs.bess_pv``, keyed by a
+circuit, so the publisher gives it per tick in ``TickInputs.bess_pv``, keyed by a
 battery whose manifest says ``inverter-type: hybrid``. Reference capture
 ``r202639-f`` shows it: a panel reporting 3247 W of solar with no SOLAR circuit and
 no pv device, its battery upstream of the lugs."""
@@ -260,7 +260,7 @@ def test_a_hybrid_battery_on_a_breaker_balances_on_grid_too() -> None:
 def test_off_grid_the_inverter_s_pv_covers_load_before_the_battery() -> None:
     """Off grid the battery only discharges, so the flows balance while the PV is no
     more than the load, as here. The emitter curtails nothing beyond it: that is
-    the producer's, which generates the PV."""
+    the publisher's, which generates the PV."""
     flows = (
         _emitter(_manifest())
         .publish_tick(

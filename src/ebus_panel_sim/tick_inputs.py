@@ -1,6 +1,6 @@
-"""``TickInputs`` — the v0.3.0 producer/emitter per-tick contract.
+"""``TickInputs`` — the v0.3.0 publisher/emitter per-tick contract.
 
-The producer's job each tick is reduced to: collect the signed power for each
+The publisher's job each tick is reduced to: collect the signed power for each
 known circuit (and EVSE) from the modelled world, fill in a small panel
 envelope, and call ``Emitter.publish_tick(tick_inputs)``. The emitter does the
 rest: BESS dispatch, load shedding, relay state resolution, energy integration,
@@ -35,8 +35,8 @@ CloudConnection: TypeAlias = Literal["UNKNOWN", "UNCONNECTED", "CONNECTED"]
 
 @dataclass(slots=True)
 class PanelEnvelopeTick:
-    """Producer-supplied panel envelope facts that aren't derivable from
-    circuit-level state. Most have sensible defaults; the producer overrides
+    """Publisher-supplied panel envelope facts that aren't derivable from
+    circuit-level state. Most have sensible defaults; the publisher overrides
     only what its model represents."""
 
     door_state: DoorState = "CLOSED"
@@ -63,7 +63,7 @@ class TickInputs:
                         timestamps. The BESS dispatch decision receives it and
                         does not consult it: hour-of-day windows are not
                         modelled, so ``BESSConfig.charge_hours`` and
-                        ``discharge_hours`` are inert. The producer is
+                        ``discharge_hours`` are inert. The publisher is
                         responsible for picking a clock (real-time vs sim-time);
                         the emitter only requires monotonic-ish progression.
         grid_online:    Whether the utility grid is electrically connected. False
@@ -80,7 +80,7 @@ class TickInputs:
                         in watts. Status (``CHARGING``/``AVAILABLE``) is
                         derived from this signal in the emitter.
         envelope:       Panel envelope facts; defaults are sensible for most
-                        producers.
+                        publishers.
         bess_communication:
                         Mapping of configured BESS ``instance_id`` → health of
                         the panel's link to that battery. A battery left out is
@@ -104,7 +104,7 @@ class TickInputs:
                         battery only discharges and the emitter curtails
                         nothing, so there the four flows balance only while the
                         solar is no more than the load and the battery covers
-                        the rest; curtailing any surplus is the producer's, as
+                        the rest; curtailing any surplus is the publisher's, as
                         generating it is. A battery left out produces 0 W. An
                         id that is not such a BESS, or a value that is not a
                         finite number, raises ``EmitterStateError``.
@@ -129,7 +129,7 @@ class TickInputs:
                         curtails nothing, so there the four flows balance only
                         while the solar is no more than the load and the
                         battery covers the rest; curtailing any surplus is the
-                        producer's, as generating it is. An inverter left out
+                        publisher's, as generating it is. An inverter left out
                         produces 0 W. An id that is not a ``pv`` instance
                         (under ``span-alpha-test-b2``, which rejects ``pv``
                         instances, any id), a ``pv`` instance that a circuit

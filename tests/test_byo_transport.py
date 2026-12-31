@@ -129,7 +129,7 @@ def test_injected_transport_receives_the_tree() -> None:
 
 
 def test_mqtt_cfg_and_mqttc_together_is_rejected() -> None:
-    """Two answers to "which connection" is a producer-side bug, and silently
+    """Two answers to "which connection" is a publisher-side bug, and silently
     preferring one would hide it until the wrong broker had the traffic."""
     with pytest.raises(EmitterStateError):
         Emitter(
@@ -248,7 +248,7 @@ def test_ungraceful_stop_on_an_injected_transport_uses_the_sdk_will_descriptor()
 
 
 def test_build_graph_requires_exactly_one_connection_source() -> None:
-    """Two answers to "which connection" is a producer-side bug that would
+    """Two answers to "which connection" is a publisher-side bug that would
     otherwise surface as traffic on the wrong broker, and zero answers builds a
     tree that can never publish. ``Emitter`` guards its own pair; this pins the
     guard on the function underneath, which is reachable directly and whose

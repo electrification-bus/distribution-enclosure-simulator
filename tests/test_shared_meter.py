@@ -9,7 +9,7 @@ combined power, current and energy. That is the eBus shared-hardware declaration
 (``capabilities/meter.md`` §"Shared metering hardware"): the values describe the
 whole group and its energy registers accumulate the group's flow once.
 
-A producer gives each circuit its own load. A shared meter's power is their sum.
+A publisher gives each circuit its own load. A shared meter's power is their sum.
 Its current, in one space, is the sum of their currents; across two spaces it is
 the larger leg, a single-pole circuit's current lying on its own space and a
 two-pole circuit's on both, as SPAN publishes a two-pole breaker's meter wherever
@@ -719,7 +719,7 @@ def test_a_relay_write_reaches_every_circuit_on_the_breaker(
 def test_an_override_through_the_emitter_s_relays_reaches_every_circuit_on_the_breaker(
     rec: PahoRecorder,
 ) -> None:
-    """The breaker's relay is one relay to every writer, a producer calling
+    """The breaker's relay is one relay to every writer, a publisher calling
     ``Emitter.relays`` directly included, not only to the /set handler."""
     emitter = Emitter(_tandem(), SetterRegistry(), variant="span-alpha-test-b2")
     emitter.start()
