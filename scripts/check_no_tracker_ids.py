@@ -11,6 +11,11 @@ Only *added* lines are checked, so the IDs already present in older files are
 grandfathered and editing those files for unrelated reasons stays possible. The
 rule is about not adding more.
 
+With no argument this reads the staged diff, which is what the pre-commit hook
+wants. ``--base REF`` reads ``REF...HEAD`` instead, which is what CI wants: a
+runner stages nothing, so the staged diff is empty there and a check invoked
+without it would pass whatever the branch adds.
+
 Prefixes are listed explicitly rather than matched by shape. A general
 ``[A-Z]+-[a-z0-9]+`` pattern flags ordinary prose like ``MQTT-based``, and a
 check that cries wolf gets disabled, which is worse than no check. Add a prefix
@@ -19,6 +24,7 @@ here when a new tracker appears.
 
 from __future__ import annotations
 
+import argparse
 import re
 import subprocess
 import sys
@@ -33,8 +39,20 @@ _EXEMPT_PATHS = ("scripts/check_no_tracker_ids.py",)
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--base",
+        help=(
+            "Compare against REF...HEAD instead of the index. The pre-commit hook "
+            "wants the staged diff and passes nothing; CI wants the whole branch and "
+            "passes the base it merges into."
+        ),
+    )
+    args = parser.parse_args()
+    range_args = ["--cached"] if args.base is None else [f"{args.base}...HEAD"]
+
     diff = subprocess.run(
-        ["git", "diff", "--cached", "-U0", "--no-color"],
+        ["git", "diff", *range_args, "-U0", "--no-color"],
         capture_output=True,
         text=True,
         check=False,
