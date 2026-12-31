@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from ebus_devicekit.graph_builder import _to_sdk_datatype, _to_sdk_unit
 
 from ebus_panel_sim import (
     BESSConfig,
@@ -33,7 +34,6 @@ from ebus_panel_sim import (
     SetterRegistry,
 )
 from ebus_panel_sim.exceptions import ProfileValidationError
-from ebus_panel_sim.wire.graph_builder import _to_sdk_datatype, _to_sdk_unit
 from ebus_panel_sim.wire.profile_loader import load_profiles
 
 from .conftest import PahoRecorder

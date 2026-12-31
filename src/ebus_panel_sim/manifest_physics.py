@@ -22,7 +22,7 @@ from ebus_panel_sim.exceptions import ManifestValidationError
 from ebus_panel_sim.firmware import release_build
 
 if TYPE_CHECKING:
-    from ebus_panel_sim.manifest import DeviceInstance, DeviceManifest
+    from ebus_devicekit import DeviceInstance, DeviceManifest
 
 
 # ---------------------------------------------------------------------------

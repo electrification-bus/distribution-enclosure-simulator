@@ -15,6 +15,7 @@ import time
 from unittest.mock import MagicMock
 
 import pytest
+from ebus_devicekit import build_graph
 from ebus_mqtt_client import MqttClient
 
 from ebus_panel_sim import (
@@ -26,7 +27,7 @@ from ebus_panel_sim import (
     TickInputs,
 )
 from ebus_panel_sim.exceptions import ManifestValidationError
-from ebus_panel_sim.wire.graph_builder import build_graph
+from ebus_panel_sim.wire.graph_inputs import instance_locks
 from ebus_panel_sim.wire.mapping_loader import load_mapping_table
 from ebus_panel_sim.wire.profile_loader import load_profiles
 
@@ -257,14 +258,17 @@ def test_build_graph_requires_exactly_one_connection_source() -> None:
     mapping = load_mapping_table()
     profiles = load_profiles(variant="span")
 
+    locks = instance_locks(priority_locked_by_relay=False)
+
     with pytest.raises(ManifestValidationError):
-        build_graph(manifest, mapping, profiles)
+        build_graph(manifest, mapping, profiles, instance_locks=locks)
 
     with pytest.raises(ManifestValidationError):
         build_graph(
             manifest,
             mapping,
             profiles,
+            instance_locks=locks,
             mqtt_cfg={"host": "h", "port": 1883},
             mqttc=RecordingTransport(),
         )

@@ -25,8 +25,9 @@ from ebus_panel_sim.exceptions import ManifestValidationError
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from ebus_devicekit import ProfileTable
+
     from ebus_panel_sim.manifest_physics import CircuitPhysics
-    from ebus_panel_sim.wire.profile_loader import ProfileTable
 
 # What one CT, one relay and one breaker position fix for every circuit behind
 # them, with what the definition gives it as: a metadata key, or the relay's lock,

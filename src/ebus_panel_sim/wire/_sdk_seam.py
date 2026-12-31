@@ -1,22 +1,19 @@
-"""Internal seam over ebus_sdk property construction.
+"""Internal seam over the ebus_sdk client lifecycle.
 
-Localises Property construction so a future SDK change to the property-dict
-shape touches one file. NOT an abstraction layer: other modules hold and mutate
-``ebus_sdk.Property`` instances directly (the publisher calls ``Property.set_value``;
-the SDK owns ``/set`` decode and value encoding).
+Keeps ``emitter.py`` able to name the transport injection point's type, and the
+owned client's, without importing ebus_sdk itself. NOT an abstraction layer:
+other modules hold ``ebus_sdk`` objects directly.
+
+Property construction used to live here and now belongs to
+``ebus_devicekit.graph_builder``, which builds the tree. What stays is lifecycle,
+which ebus-devicekit deliberately does not own: who may start, flush and stop a
+client is a question about ownership, not about the wire.
 """
 
 from __future__ import annotations
 
-from typing import Any
-
 import ebus_sdk
-from ebus_sdk import (
-    MqttClient,
-    MqttDeviceTransport,
-    PropertyDatatype,
-    Unit,
-)
+from ebus_sdk import MqttClient, MqttDeviceTransport
 
 # Re-exported so ``emitter.py`` can name the injection point's type, and the
 # owned client's, without importing ebus_sdk itself, which is the property this
@@ -24,35 +21,9 @@ from ebus_sdk import (
 __all__ = [
     "MqttClient",
     "MqttDeviceTransport",
-    "make_property",
     "owned_client",
     "will_for_root_id",
 ]
-
-
-def make_property(
-    *,
-    node: ebus_sdk.Node,
-    key: str,
-    name: str,
-    datatype: PropertyDatatype,
-    unit: Unit | None,
-    format_str: str | None,
-    settable: bool,
-) -> ebus_sdk.Property:
-    """Construct an ebus_sdk.Property from a profile property and attach it to a node."""
-    spec: dict[str, Any] = {
-        "id": key,
-        "name": name,
-        "datatype": datatype,
-    }
-    if unit is not None:
-        spec["unit"] = unit
-    if format_str is not None:
-        spec["format"] = format_str
-    if settable:
-        spec["settable"] = True
-    return node.add_property_from_dict(spec)
 
 
 def owned_client(mqttc: object) -> MqttClient | None:

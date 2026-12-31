@@ -177,7 +177,7 @@ def test_the_scanner_can_see_the_projects_type_aliases() -> None:
     bare `X = Literal[...]` aliases, the assertion above would pass vacuously for
     exactly the kind of name that caused #26."""
     names = _project_type_names()
-    for alias in ("ChargeMode", "DispatchState", "Variant", "PlacementKind"):
+    for alias in ("ChargeMode", "DispatchState", "Variant", "BessMeterFrame"):
         assert alias in names, f"{alias} not discovered as a project type"
 
 

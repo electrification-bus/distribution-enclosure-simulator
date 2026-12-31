@@ -19,6 +19,8 @@ Publisher contract (v0.3.0): build a ``DeviceManifest`` once at startup, then ca
 ``Emitter.publish_tick(TickInputs)`` each tick with signed circuit/EVSE powers,
 ``current_time``, and ``grid_online``. The emitter does the rest."""
 
+from ebus_devicekit import DeviceInstance, DeviceManifest, SetterHandler, SetterRegistry
+
 from ebus_panel_sim.capture import CaptureNote, Device, Tree
 from ebus_panel_sim.conventions.tab_legs import Leg, legs_for_tabs
 from ebus_panel_sim.definition import (
@@ -38,7 +40,6 @@ from ebus_panel_sim.exceptions import (
     RuntimeSpecValidationError,
     UnknownReferenceCaptureError,
 )
-from ebus_panel_sim.manifest import DeviceInstance, DeviceManifest
 from ebus_panel_sim.manifest_physics import (
     BessPhysics,
     CircuitPhysics,
@@ -98,7 +99,6 @@ from ebus_panel_sim.tick_inputs import (
 # exists to spare it.
 from ebus_panel_sim.wire._sdk_seam import MqttDeviceTransport
 from ebus_panel_sim.wire.profile_loader import Variant
-from ebus_panel_sim.wire.set_router import SetterHandler, SetterRegistry
 
 # Single source of truth for the distribution version: pyproject reads it from here
 # via `[tool.hatch.version]`, and publish.yml refuses to release when the git tag

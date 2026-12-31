@@ -32,10 +32,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast, get_args
 
+from ebus_devicekit import DeviceInstance, DeviceManifest, SetterRegistry
+
 from ebus_panel_sim.definition import PanelDefinition, dump_definition, dump_ticks
 from ebus_panel_sim.emitter import Emitter, solar_circuits, unbooked_circuit_roles
 from ebus_panel_sim.exceptions import ManifestValidationError
-from ebus_panel_sim.manifest import DeviceInstance, DeviceManifest
 from ebus_panel_sim.manifest_physics import (
     _circuit_wire_values,
     _lugs_wire_values,
@@ -47,7 +48,6 @@ from ebus_panel_sim.panel_meter import circuit_solar_w
 from ebus_panel_sim.shared_hardware import declares_shared_breakers
 from ebus_panel_sim.tick_inputs import BESSCommunication, TickInputs
 from ebus_panel_sim.wire.profile_loader import Variant, load_profiles
-from ebus_panel_sim.wire.set_router import SetterRegistry
 
 _DOMAIN = "ebus/5"
 _LINK_STATES = frozenset(get_args(BESSCommunication))

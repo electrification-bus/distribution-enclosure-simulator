@@ -22,6 +22,7 @@ when the published `relay-controllable` is `true`.
 from __future__ import annotations
 
 import pytest
+from ebus_devicekit import BuiltGraph, build_graph
 
 from ebus_panel_sim import (
     BESSConfig,
@@ -36,7 +37,11 @@ from ebus_panel_sim import (
     TickInputs,
 )
 from ebus_panel_sim.manifest_physics import ManifestPhysicsView
-from ebus_panel_sim.wire.graph_builder import BuiltGraph, build_graph
+from ebus_panel_sim.wire.graph_inputs import (
+    INSTANCE_FORMATS,
+    instance_locks,
+    omitted_root_capabilities,
+)
 from ebus_panel_sim.wire.mapping_loader import load_mapping_table
 from ebus_panel_sim.wire.profile_loader import load_profiles
 
@@ -89,7 +94,15 @@ def _circuit(
 
 def _graph(*circuits: DeviceInstance) -> BuiltGraph:
     manifest = DeviceManifest(instances=(_panel(), *circuits))
-    return build_graph(manifest, load_mapping_table(), load_profiles(), mqtt_cfg={})
+    return build_graph(
+        manifest,
+        load_mapping_table(),
+        load_profiles(),
+        instance_locks=instance_locks(priority_locked_by_relay=False),
+        mqtt_cfg={},
+        instance_formats=INSTANCE_FORMATS,
+        omit_root_capabilities=omitted_root_capabilities,
+    )
 
 
 def _property_declaration(graph: BuiltGraph, cid: str, node: str, prop: str) -> dict[str, object]:

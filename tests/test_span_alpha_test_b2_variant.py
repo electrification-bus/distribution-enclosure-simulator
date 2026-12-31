@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from ebus_devicekit import LiteralForm
 
 from ebus_panel_sim import (
     BESSCommunication,
@@ -26,7 +27,6 @@ from ebus_panel_sim import (
 from ebus_panel_sim.capture import CaptureError, Tree, definition_from_tree
 from ebus_panel_sim.firmware import release_overlays
 from ebus_panel_sim.manifest_physics import WIRE_VALUE_PATHS
-from ebus_panel_sim.wire.literal import LiteralForm
 from ebus_panel_sim.wire.profile_loader import load_profiles
 
 from .conftest import PahoRecorder

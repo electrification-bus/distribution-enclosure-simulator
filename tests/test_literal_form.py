@@ -7,11 +7,11 @@ import json
 from pathlib import Path
 
 import pytest
+from ebus_devicekit import LiteralForm, LiteralKind, ProfileTable, format_literal
 
 from ebus_panel_sim.exceptions import ProfileValidationError
 from ebus_panel_sim.manifest_physics import WIRE_VALUE_PATHS
-from ebus_panel_sim.wire.literal import LiteralForm, LiteralKind, format_literal
-from ebus_panel_sim.wire.profile_loader import ProfileTable, Variant, load_profiles
+from ebus_panel_sim.wire.profile_loader import Variant, load_profiles
 
 INT = LiteralForm("integer")
 ONE = LiteralForm("fixed", 1)

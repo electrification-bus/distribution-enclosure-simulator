@@ -22,6 +22,17 @@ import time
 from collections.abc import Mapping
 from typing import Any, Final, get_args
 
+from ebus_devicekit import (
+    DeviceManifest,
+    ProfileTable,
+    Publisher,
+    SetterRegistry,
+    build_graph,
+    check_setter_coverage,
+    make_set_callback,
+    root_instance_of,
+)
+
 from ebus_panel_sim.definition import PanelDefinition
 from ebus_panel_sim.energy_integrator import EnergyIntegrator
 from ebus_panel_sim.exceptions import (
@@ -30,7 +41,6 @@ from ebus_panel_sim.exceptions import (
     ProfileValidationError,
 )
 from ebus_panel_sim.firmware import firmware_conventions
-from ebus_panel_sim.manifest import DeviceManifest
 from ebus_panel_sim.manifest_physics import (
     EVSE_MIN_CHARGE_CURRENT_A,
     ManifestPhysicsView,
@@ -79,15 +89,13 @@ from ebus_panel_sim.wire._sdk_seam import (
     will_for_root_id,
 )
 from ebus_panel_sim.wire.bag_builder import BagBuilder
-from ebus_panel_sim.wire.graph_builder import build_graph, root_instance_of
-from ebus_panel_sim.wire.mapping_loader import load_mapping_table
-from ebus_panel_sim.wire.profile_loader import ProfileTable, Variant, load_profiles
-from ebus_panel_sim.wire.publisher import Publisher
-from ebus_panel_sim.wire.set_router import (
-    SetterRegistry,
-    check_setter_coverage,
-    make_set_callback,
+from ebus_panel_sim.wire.graph_inputs import (
+    INSTANCE_FORMATS,
+    instance_locks,
+    omitted_root_capabilities,
 )
+from ebus_panel_sim.wire.mapping_loader import load_mapping_table
+from ebus_panel_sim.wire.profile_loader import Variant, load_profiles
 
 _LOG = logging.getLogger(__name__)
 _DEFAULT_MQTT_CFG: dict[str, Any] = {"host": "127.0.0.1", "port": 1883}
@@ -357,9 +365,13 @@ class Emitter:
             manifest,
             self._mapping,
             self._profiles,
+            instance_locks=instance_locks(
+                priority_locked_by_relay=variant == "span-alpha-test-b2"
+            ),
             mqtt_cfg=self._mqtt_cfg,
             mqttc=self._mqttc,
-            priority_locked_by_relay=variant == "span-alpha-test-b2",
+            instance_formats=INSTANCE_FORMATS,
+            omit_root_capabilities=omitted_root_capabilities,
         )
         self._root = self._graph.devices[self._graph.root_id]
 
