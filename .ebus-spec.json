@@ -1,10 +1,10 @@
 {
   "$schema": "https://ebus.energy/schemas/ebus-spec.json",
   "spec_repo": "https://github.com/electrification-bus/specification",
-  "synced_commit": "7ee7ca93b19c3de3d61be44f01887ba9557dd803",
-  "synced_date": "2026-08-20",
+  "synced_commit": "d85c99c48c46ab64557afcbe209994b030313e97",
+  "synced_date": "2026-12-29",
   "role": "publisher",
-  "framework": "0.9",
+  "framework": "0.11",
   "implements": {
     "capabilities": {
       "info": "0.3",
@@ -23,14 +23,14 @@
       "soc": "0.2"
     },
     "devices": {
-      "distribution-enclosure": "0.14",
-      "circuit": "0.4",
-      "bess": "0.15"
+      "distribution-enclosure": "0.16",
+      "circuit": "0.5",
+      "bess": "0.16"
     },
     "registries": {
       "capability-types": "0.19",
-      "device-types": "0.5"
+      "device-types": "0.6"
     }
   },
-  "notes": "role=publisher: ebus-panel-sim publishes a full Homie 5 distribution-enclosure tree (enclosure + circuits + upstream/downstream lugs + bess/pv/evse/mid children) as a publisher-side reference/test fixture for the eBus convention. The wire type contract is single-sourced from the vendored spec capability catalogs (src/ebus_panel_sim/wire/catalogs/, byte copies of the spec capabilities/ at synced_commit); base profiles are light selections hydrated against them, guarded by tests/test_catalog_drift.py (lockfile-vs-catalog versions always; vendored-vs-source content when a ../specification checkout is present). ebus-panel-sim ships two variants: 'reference' publishes the spec-conformant surface; 'span' (the default) deep-merges a SPAN-vendor overlay (src/ebus_panel_sim/wire/profiles/span/) and is the SPAN-faithful fixture. Capabilities are pinned to what the profiles publish AND that exist in the current spec catalog. Deliberate SPAN-variant deviations, carried in the overlay and absent from 'reference': panel status diagnostics (relay/ethernet/wifi/wifi-ssid/cloud-connection/postal-code/time-zone); shed/policy published read-only (settable=false), because a SPAN panel does not accept policy writes, whereas the spec catalog and the 'reference' variant make it settable and the Emitter accepts policy writes there; the legacy evse `config` grab-bag (the spec `charge-limit` catalog is vendored but not yet composed into the evse profile, so `charge-limit` is not pinned); circuit info/name + info/spaces; lugs info/direction. Deliberate SPAN-variant deviation, resolved rather than pending: pv omits `meter`. The spec's distribution-enclosure device_types[pv] is info+meter, which is spec-forward; SPAN has not adopted it, so composing it would make the span variant diverge from the hardware it mirrors. Reference-variant-only composition needs a per-PV generation source the sim does not have; the span overlay can remove the meter with a null entry. Settled rather than pending; revisit only on a real SPAN adoption or an explicit reference-variant push. Device coverage: pv/evse/mid/lugs have no standalone versioned device model yet (pv and evse are gated on their standalone device models being written, mid on the DER-control capability design, and lugs is unmodeled) and are covered transitively as child device_types of distribution-enclosure 0.14, so they are not separately pinned. The property-JSON shape contract (conventions/property-json, property-schema-v1 v0.1) is NOT pinned here because spec-provenance's implements schema has only capabilities/devices/registries slots (no conventions slot); to be added once the provenance schema gains implements.conventions."
+  "notes": "role=publisher: ebus-panel-sim publishes a full Homie 5 distribution-enclosure tree (enclosure + circuits + upstream/downstream lugs + bess/pv/evse/mid children) as a publisher-side reference/test fixture for the eBus convention. The wire type contract is single-sourced from the vendored spec capability catalogs (src/ebus_panel_sim/wire/catalogs/, byte copies of the spec capabilities/ at synced_commit); base profiles are light selections hydrated against them, guarded by tests/test_catalog_drift.py (lockfile-vs-catalog versions always; vendored-vs-source content when a ../specification checkout is present). ebus-panel-sim ships two variants: 'reference' publishes the spec-conformant surface; 'span' (the default) deep-merges a SPAN-vendor overlay (src/ebus_panel_sim/wire/profiles/span/) and is the SPAN-faithful fixture. Capabilities are pinned to what the profiles publish AND that exist in the current spec catalog. Deliberate SPAN-variant deviations, carried in the overlay and absent from 'reference': panel status diagnostics (relay/ethernet/wifi/wifi-ssid/cloud-connection/postal-code/time-zone); shed/policy published read-only (settable=false), because a SPAN panel does not accept policy writes, whereas the spec catalog and the 'reference' variant make it settable and the Emitter accepts policy writes there; the legacy evse `config` grab-bag (the spec `charge-limit` catalog is vendored but not yet composed into the evse profile, so `charge-limit` is not pinned); circuit info/name + info/spaces; lugs info/direction. Deliberate SPAN-variant deviation, resolved rather than pending: pv omits `meter`. The spec's distribution-enclosure device_types[pv] is info+meter, which is spec-forward; SPAN has not adopted it, so composing it would make the span variant diverge from the hardware it mirrors. Reference-variant-only composition needs a per-PV generation source the sim does not have; the span overlay can remove the meter with a null entry. Settled rather than pending; revisit only on a real SPAN adoption or an explicit reference-variant push. Not published, and optional: distribution-enclosure 0.16 adds circuit info/breaker-position (MAY; TOP/BOTTOM/INSIDE/OUTSIDE), which says which part of a multi-load breaker a circuit occupies. The sim models a multi-load breaker as a feed circuit with fed-by load circuits and carries no sub-position, so it omits the property, which 0.16 reads as either whole-breaker occupancy or an unknown position. Device coverage: pv/evse/mid/lugs have no standalone versioned device model yet (pv and evse are gated on their standalone device models being written, mid on the DER-control capability design, and lugs is unmodeled) and are covered transitively as child device_types of distribution-enclosure 0.16, so they are not separately pinned. The property-JSON shape contract (conventions/property-json, property-schema-v1 v0.1) is NOT pinned here because spec-provenance's implements schema has only capabilities/devices/registries slots (no conventions slot); to be added once the provenance schema gains implements.conventions."
 }
