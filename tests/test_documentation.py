@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import contextlib
+import importlib
 import inspect
 import re
 import textwrap
@@ -171,3 +173,157 @@ def test_every_readme_python_block_at_least_parses(block: str) -> None:
     ``await`` is allowed, since an async recipe is legitimate documentation.
     """
     compile(block, "<documentation>", "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+
+
+def _imported_objects(tree: ast.AST) -> dict[str, object]:
+    """The real objects a block's imports bind, by the name the block uses.
+
+    Resolution only: nothing in the block runs. A name that cannot be resolved is
+    reported by ``test_every_readme_import_resolves`` rather than here, so this
+    returns what it could bind and leaves the complaining to that test.
+    """
+    bound: dict[str, object] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                with contextlib.suppress(ImportError):
+                    bound[alias.asname or alias.name.split(".")[0]] = importlib.import_module(
+                        alias.name
+                    )
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            with contextlib.suppress(ImportError):
+                module = importlib.import_module(node.module)
+                for alias in node.names:
+                    if alias.name != "*" and hasattr(module, alias.name):
+                        bound[alias.asname or alias.name] = getattr(module, alias.name)
+    return bound
+
+
+def _attribute_chain(node: ast.Attribute) -> tuple[str, list[str]] | None:
+    """``(root name, attribute names outward)`` for a chain rooted at a bare name."""
+    attrs: list[str] = []
+    current: ast.expr = node
+    while isinstance(current, ast.Attribute):
+        attrs.append(current.attr)
+        current = current.value
+    if not isinstance(current, ast.Name):
+        return None
+    return current.id, list(reversed(attrs))
+
+
+@pytest.mark.parametrize("block", readme_python_blocks(), ids=range(len(readme_python_blocks())))
+def test_every_readme_import_resolves(block: str) -> None:
+    """Every name a block imports exists in the module it imports it from.
+
+    Parsing cannot see this: a block naming a module this package no longer has,
+    or a symbol that moved to another one, parses perfectly. The wire layer moved
+    to ``ebus-devicekit`` and ``manifest.py`` went with it, which is exactly the
+    shape of change that leaves a document naming something that is gone.
+    """
+    tree = ast.parse(block, mode="exec")
+    broken: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                try:
+                    importlib.import_module(alias.name)
+                except ImportError as exc:
+                    broken.append(f"import {alias.name}: {exc}")
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            try:
+                module = importlib.import_module(node.module)
+            except ImportError as exc:
+                broken.append(f"from {node.module}: {exc}")
+                continue
+            broken += [
+                f"from {node.module} import {alias.name}: no such name"
+                for alias in node.names
+                if alias.name != "*" and not hasattr(module, alias.name)
+            ]
+    assert not broken, "README imports that do not resolve: " + "; ".join(broken)
+
+
+@pytest.mark.parametrize("block", readme_python_blocks(), ids=range(len(readme_python_blocks())))
+def test_every_readme_attribute_of_an_imported_name_exists(block: str) -> None:
+    """A block may not name an attribute its imported object does not have.
+
+    Only chains rooted at an imported name, because an attribute of a local
+    variable is a runtime object this test deliberately never builds. So this
+    catches ``Emitter.lwt_setting`` and not the ``client.on_connect`` this file's
+    own docstring records, whose root is a local; the executing recipes below
+    cover that one, and only for the two blocks they run.
+    """
+    tree = ast.parse(block, mode="exec")
+    bound = _imported_objects(tree)
+    missing: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Attribute):
+            continue
+        chain = _attribute_chain(node)
+        if chain is None or chain[0] not in bound:
+            continue
+        root, attrs = chain
+        current = bound[root]
+        walked = [root]
+        for attr in attrs:
+            if not hasattr(current, attr):
+                missing.append(f"{'.'.join(walked)} has no attribute {attr!r}")
+                break
+            current = getattr(current, attr)
+            walked.append(attr)
+    assert not missing, "README names attributes that do not exist: " + "; ".join(
+        sorted(set(missing))
+    )
+
+
+@pytest.mark.parametrize("block", readme_python_blocks(), ids=range(len(readme_python_blocks())))
+def test_every_readme_keyword_argument_is_accepted(block: str) -> None:
+    """A block may not pass a keyword the callee does not take.
+
+    The companion library shipped a README whose only example passed a keyword
+    that release had renamed, in the sdist and the wheel, because the example
+    parsed. Keywords only: a documented snippet may legitimately omit a required
+    argument it is not illustrating, so binding the whole call would report prose
+    choices as defects.
+    """
+    tree = ast.parse(block, mode="exec")
+    bound = _imported_objects(tree)
+    rejected: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name):
+            target, label = bound.get(func.id), func.id
+        elif isinstance(func, ast.Attribute):
+            chain = _attribute_chain(func)
+            if chain is None or chain[0] not in bound:
+                continue
+            target, label = bound[chain[0]], ".".join([chain[0], *chain[1]])
+            for attr in chain[1]:
+                target = getattr(target, attr, None)
+                if target is None:
+                    break
+        else:
+            continue
+        if target is None or not callable(target):
+            continue
+        try:
+            signature = inspect.signature(target)
+        except (TypeError, ValueError):
+            continue
+        if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in signature.parameters.values()):
+            continue
+        accepted = {
+            name
+            for name, p in signature.parameters.items()
+            if p.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+        }
+        rejected += [
+            f"{label}() does not take {kw.arg!r}"
+            for kw in node.keywords
+            if kw.arg is not None and kw.arg not in accepted
+        ]
+    assert not rejected, "README passes keywords the callee rejects: " + "; ".join(
+        sorted(set(rejected))
+    )
