@@ -49,9 +49,9 @@ dependencies = [
     # It matters to consumers, not just here, because this cap is what pins anything
     # depending on ebus-panel-sim, which is why it was raised from <0.23: that cap
     # excluded every SDK release from 0.23 to 0.28 and no consumer could take both.
-    "ebus-sdk>=0.29,<0.30",
+    "ebus-sdk>=0.30,<0.31",
     # The shared wire layer, extracted from this package's own wire/ modules.
-    "ebus-devicekit>=0.2.1,<0.3",
+    "ebus-devicekit>=0.2.2,<0.3",
     "pyyaml>=6.0",
 ]
 
