@@ -24,6 +24,14 @@ BESSCommunication: TypeAlias = Literal["OK", "DEGRADED", "LOST", "UNKNOWN"]
 """Health of the panel's link to a battery: the ``status`` catalog's
 ``communication-state`` values."""
 
+DoorState: TypeAlias = Literal["UNKNOWN", "OPEN", "CLOSED"]
+"""Whether the panel's door is open: the ``door`` catalog's ``state`` values."""
+
+CloudConnection: TypeAlias = Literal["UNKNOWN", "UNCONNECTED", "CONNECTED"]
+"""Whether the panel reaches its vendor cloud: the ``status`` catalog's
+``cloud-connection`` values. Note ``UNCONNECTED``, which is the catalog's word;
+``DISCONNECTED`` is not one of them."""
+
 
 @dataclass(slots=True)
 class PanelEnvelopeTick:
@@ -31,14 +39,17 @@ class PanelEnvelopeTick:
     circuit-level state. Most have sensible defaults; the producer overrides
     only what its model represents."""
 
-    door_state: str = "CLOSED"
+    door_state: DoorState = "CLOSED"
     proximity_proven: bool = True
     eth0_link: bool = True
     wlan_link: bool = True
     wwan_link: bool = False
     uptime_s: int = 0
+    # Free text, and deliberately unconstrained: an SSID is whatever the network
+    # is called, not a value from a catalog format. The two enum fields either
+    # side of it are constrained because their properties declare a format.
     wifi_ssid: str | None = None
-    cloud_connection: str = "CONNECTED"
+    cloud_connection: CloudConnection = "CONNECTED"
 
 
 @dataclass(slots=True)

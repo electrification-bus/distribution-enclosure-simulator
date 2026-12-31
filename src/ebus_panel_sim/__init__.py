@@ -84,7 +84,13 @@ from ebus_panel_sim.snapshot import (
     EbusPvSnapshot,
     EbusRemoteCtSnapshot,
 )
-from ebus_panel_sim.tick_inputs import BESSCommunication, PanelEnvelopeTick, TickInputs
+from ebus_panel_sim.tick_inputs import (
+    BESSCommunication,
+    CloudConnection,
+    DoorState,
+    PanelEnvelopeTick,
+    TickInputs,
+)
 
 # `Emitter(mqttc=...)` is public API typed with this, so the name has to be
 # nameable from here. Without it a downstream annotating what it passes must
@@ -109,10 +115,12 @@ __all__ = [
     "CaptureNote",
     "ChargeMode",
     "CircuitPhysics",
+    "CloudConnection",
     "Device",
     "DeviceInstance",
     "DeviceManifest",
     "DispatchState",
+    "DoorState",
     "EbusBatterySnapshot",
     "EbusCircuitSnapshot",
     "EbusEvseSnapshot",
