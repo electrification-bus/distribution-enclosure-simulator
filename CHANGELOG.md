@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **The shared wire layer is now `ebus-devicekit` rather than modules in this package**, so a second eBus simulator can publish without copying it. `ebus_panel_sim.manifest` is gone: `DeviceInstance` and `DeviceManifest` are `ebus_devicekit`'s, still importable from `ebus_panel_sim`, and `DeviceInstance` now carries `description_name`. `ManifestValidationError`, `MissingSetterError` and `ProfileValidationError` are the library's classes rather than copies, so a caller catches the one that is actually raised; `EmitterError` aliases its `WireError`, so `except EmitterError` still catches every error this package raises. What a panel publishes is unchanged: the reference-capture goldens are byte-identical across the change.
 - **`ebus-sdk` is pinned `>=0.28,<0.29`**, where it was `>=0.20.1,<0.23`. That cap excluded every SDK release from 0.23 to 0.28, and since it is what pins anything depending on `ebus-panel-sim`, no consumer could take this package alongside a current SDK. The emitter publishes the same tree: the reference-capture goldens are byte-identical across the bump, and what a panel publishes is unchanged.
 - Through the SDK, a panel that retracts a property's retained value reaches `panel-sim-capture` as a removal rather than a value, as it did before: the Controller removes the property before reporting it, so a captured tree reads it as absent.
 
