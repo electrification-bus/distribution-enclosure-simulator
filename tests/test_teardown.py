@@ -13,38 +13,17 @@ late-joining consumer sees, rather than the mechanism.
 
 from __future__ import annotations
 
-import inspect
 import logging
 from unittest.mock import MagicMock, patch
 
-import ebus_sdk
 import pytest
 from ebus_devicekit import SetterRegistry
 from ebus_mqtt_client import MqttClient
 
 from ebus_panel_sim import Emitter, TickInputs
-from ebus_panel_sim.emitter import _clear_flush_timeout_s
 
 from .conftest import PahoRecorder, effective_retained
 from .test_emitter_public_surface import _manifest
-
-# How many times the root's ``$state`` is cleared beyond ``delete()``'s own: the
-# emitter's flush re-clears it, and from SDK 0.25.0 ``Device.stop()`` re-clears and
-# flushes it too, for the same reason. The emitter's warning counts the tree's
-# clears and neither re-clear.
-_ROOT_STATE_RECLEARS = 2
-
-
-def _sdk_stop_flush_timeout_s() -> float:
-    """``Device.stop``'s own ``flush_timeout`` default, read off its signature.
-
-    Derived rather than restated: a copy of it here would agree today and never
-    detect the SDK changing it, which is the defect class this suite exists to
-    catch elsewhere."""
-    default = inspect.signature(ebus_sdk.Device.stop).parameters["flush_timeout"].default
-    assert isinstance(default, float)
-    return default
-
 
 ROOT_STATE = "ebus/5/p1/$state"
 
@@ -63,9 +42,16 @@ class _QueuedBroker:
     and keeps a QoS 2 message unpublished until its PUBCOMP, so waiting on one
     message returns only once every message queued ahead of it has landed. A clean
     DISCONNECT drops whatever is still queued. This models exactly that, so a test
-    can see what a broker holds after a teardown, not what was handed to paho."""
+    can see what a broker holds after a teardown, not what was handed to paho.
 
-    def __init__(self, paho: MagicMock) -> None:
+    It also stands in for ``MqttClient.wait_until_drained``, the barrier ebus-sdk
+    0.29 waits on instead of flushing a clear of its own. The real one asks paho
+    what it still holds, which a ``MagicMock`` cannot answer, so without this it
+    reports ``mqttDrainUnobservable`` and returns False and no test can observe a
+    drain that did happen. ``monkeypatch`` scopes the substitution to the test."""
+
+    def __init__(self, paho: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(MqttClient, "wait_until_drained", self._wait_until_drained)
         self._queued: list[tuple[str, str, int, bool]] = []
         self._landed = 0
         self._delivering = True
@@ -84,6 +70,15 @@ class _QueuedBroker:
         self.flush_timeouts.append(timeout)
         if self._delivering:
             self._landed = max(self._landed, position)
+
+    def _wait_until_drained(self, timeout: float = 5.0) -> bool:
+        """Land everything queued at entry, as a drained transport has, unless the
+        broker has stopped acknowledging. Bound recorded like a flush's."""
+        self.flush_timeouts.append(timeout)
+        if not self._delivering:
+            return False
+        self._landed = len(self._queued)
+        return True
 
     def has_landed(self, position: int) -> bool:
         return position <= self._landed
@@ -117,9 +112,11 @@ class _MessageInfo:
         return self._broker.has_landed(self._position)
 
 
-def _live_tree(mock_paho: MagicMock) -> tuple[Emitter, _QueuedBroker]:
+def _live_tree(
+    mock_paho: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Emitter, _QueuedBroker]:
     """A started emitter whose tree and first tick have all reached the broker."""
-    broker = _QueuedBroker(mock_paho)
+    broker = _QueuedBroker(mock_paho, monkeypatch)
     emitter = _started()
     emitter.publish_tick(TickInputs(current_time=0.0, grid_online=True, circuits={"c1": 200.0}))
     broker.land_everything_queued()
@@ -240,75 +237,43 @@ def test_clear_retained_leaves_nothing_retained(rec: PahoRecorder) -> None:
     assert rec.retained == {}
 
 
-def test_clear_retained_lands_every_clear_before_disconnecting(mock_paho: MagicMock) -> None:
+def test_clear_retained_lands_every_clear_before_disconnecting(
+    mock_paho: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The clears go out at QoS 2 through paho's queue, and the teardown closes the
     connection cleanly, which drops whatever is still queued. Unless the stop waits
     for the queue to drain, a broker keeps most of the tree retained on ``ready``."""
-    emitter, broker = _live_tree(mock_paho)
+    emitter, broker = _live_tree(mock_paho, monkeypatch)
     emitter.stop(clear_retained=True)
     mock_paho.disconnect.assert_called_once()
     assert broker.retained == {}
 
 
-def test_clear_retained_sizes_its_wait_from_the_topics_it_clears(
-    mock_paho: MagicMock, rec: PahoRecorder
-) -> None:
-    """The emitter's flush waits for as many topics as the stop actually clears, its
-    own re-clear of the root's ``$state`` included.
-
-    The SDK's ``stop()`` flushes a re-clear of the same topic for the same reason
-    from 0.25.0, so a second flush follows at the SDK's own bound. That one is
-    redundant while the emitter keeps its flush, which it does only because
-    ``stop()`` discards the result and the emitter reports it
-    (``test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land``).
-    Its bound is read off the SDK's signature rather than restated, so this does
-    not become a copy that cannot detect the SDK changing it."""
-    emitter, broker = _live_tree(mock_paho)
-    rec.reset()
-    emitter.stop(clear_retained=True)
-    cleared = [t for (t, d, _q, r) in rec.published if d == "" and r]
-    assert broker.flush_timeouts == [
-        _clear_flush_timeout_s(len(cleared), qos=2),
-        _sdk_stop_flush_timeout_s(),
-    ]
-
-
-def test_the_clear_flush_timeout_grows_with_the_tree_and_its_qos() -> None:
-    """A full panel on a remote broker must not be cut off at a bound meant for one
-    message. paho keeps 20 messages in flight, and each takes ``qos`` round trips,
-    budgeted at 250 ms each, on top of the SDK's one-message floor of 1 s."""
-    assert _clear_flush_timeout_s(343, qos=2) == 10.0
-    for qos in (1, 2):
-        assert _clear_flush_timeout_s(21, qos=qos) == _clear_flush_timeout_s(40, qos=qos)
-        step = _clear_flush_timeout_s(41, qos=qos) - _clear_flush_timeout_s(40, qos=qos)
-        assert step == qos * 0.25
-    assert _clear_flush_timeout_s(1, qos=0) == 1.0
-    assert _clear_flush_timeout_s(343, qos=0) == 1.0
-
-
 def test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land(
-    mock_paho: MagicMock, rec: PahoRecorder, caplog: pytest.LogCaptureFixture
+    mock_paho: MagicMock,
+    rec: PahoRecorder,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A broker that stops acknowledging must not hang the stop or raise from it:
-    the stop says how many of the tree's clears it could not confirm, not counting
-    either re-clear of the root's ``$state`` (the emitter's flush and, from SDK
-    0.25.0, ``stop()``'s own), and closes the connection anyway."""
-    emitter, broker = _live_tree(mock_paho)
+    the stop says the clears were not confirmed and closes the connection anyway.
+
+    It says whether and not how many, because that is what ``Device.stop()``
+    reports: ``False`` for a drain it could not confirm. The emitter used to count
+    the clears itself in order to size a flush, and from ebus-sdk 0.29 there is
+    nothing to size and so nothing to count."""
+    emitter, broker = _live_tree(mock_paho, monkeypatch)
     broker.stall()
     rec.reset()
     with caplog.at_level(logging.WARNING, logger="ebus_panel_sim.emitter"):
         emitter.stop(clear_retained=True)
-    cleared = [t for (t, d, _q, r) in rec.published if d == "" and r]
     warnings = [
         r.getMessage()
         for r in caplog.records
         if r.name == "ebus_panel_sim.emitter" and r.levelno == logging.WARNING
     ]
     assert len(warnings) == 1, caplog.text
-    assert (
-        f"did not confirm the tree's {len(cleared) - _ROOT_STATE_RECLEARS} retained clears"
-        in (warnings[0])
-    )
+    assert "did not confirm the tree's retained clears" in warnings[0]
     mock_paho.disconnect.assert_called_once()
 
 
