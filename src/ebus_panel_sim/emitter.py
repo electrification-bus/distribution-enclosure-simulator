@@ -118,24 +118,6 @@ _NOMINAL_FREQUENCY_HZ = 60.0
 # what the specification says, so it keeps its own value.
 _SPAN_UNCONFIGURED_REQUESTED_IMPORT_LIMIT_A: Final = 200.0
 _REFERENCE_REQUESTED_IMPORT_LIMIT_A: Final = 0.0
-# paho's default max_inflight_messages, which ebus-mqtt-client leaves as it is.
-_PAHO_INFLIGHT_WINDOW: Final = 20
-_BROKER_ROUND_TRIP_BUDGET_S: Final = 0.25
-# The SDK's own bound for flushing one message (Device.stop's flush_timeout).
-_FLUSH_FLOOR_S: Final = 1.0
-
-
-def _clear_flush_timeout_s(topics: int, *, qos: int) -> float:
-    """How long ``stop(clear_retained=True)`` waits for its clears to reach the broker.
-
-    paho keeps at most 20 messages in flight and queues the rest, and each message
-    takes ``qos`` round trips to acknowledge: none at QoS 0, PUBACK at 1, PUBREC
-    then PUBCOMP at 2. So ``topics`` messages need at most ceil(topics / 20) windows
-    of ``qos`` round trips each, budgeted at 250 ms a round trip for a broker across
-    a slow link, on top of the one-message floor. A full panel at QoS 2 (about 340
-    topics) gets 10 s; a local broker clears it in milliseconds."""
-    windows = math.ceil(topics / _PAHO_INFLIGHT_WINDOW)
-    return _FLUSH_FLOOR_S + windows * qos * _BROKER_ROUND_TRIP_BUDGET_S
 
 
 def _busbar_current(site_w: float, service_voltage_v: float) -> float | None:
@@ -835,41 +817,24 @@ class Emitter:
     def _remove_tree(self) -> None:
         """Clear every retained topic of the tree, then tear down without announcing.
 
-        ``Device.delete()`` queues its clears on paho at the tree's QoS, and the
-        clean DISCONNECT that ``stop()`` sends drops whatever is still queued behind
-        paho's in-flight window: measured against mosquitto, at most 32 of a
-        342-topic tree's clears landed. On a client the emitter owns, one more
-        clear is published and flushed after them. paho sends in order and holds a
-        QoS 2 message until its PUBCOMP, so on a broker that acknowledges in order
-        that flush returns only once every clear ahead of it has been applied. An
-        injected client is the caller's to drain."""
-        client = self._owned_client()
-        # The flush re-clears the root's $state, which delete() cleared first. The
-        # retained store is unchanged, but live subscribers see a second empty
-        # $state, which a controller takes as the removal it already saw; an empty
-        # $description there can log a parse error. The topic is the SDK's, as
-        # declare_lost's is.
-        will: dict[str, str] = self._root.will()
-        # delete() clears each device's $state and $description and every property
-        # value it ever published.
-        clears = 2 * len(self._graph.devices) + sum(
-            1 for prop in self._graph.properties.values() if prop.was_ever_published()
-        )
+        ``Device.delete()`` queues its clears on paho at the tree's QoS, and a clean
+        DISCONNECT drops whatever is still queued behind paho's in-flight window:
+        measured against mosquitto, at most 32 of a 342-topic tree's clears landed.
+        From ebus-sdk 0.29 ``stop()`` waits for the transport to drain before
+        disconnecting and reports whether it did, so this no longer publishes and
+        flushes a clear of its own to put a barrier behind them. An injected client
+        is the caller's to drain, which is what ``stop()`` returning ``None`` there
+        says.
+        """
         self._root.delete()
-        if client is not None:
-            qos = self._root.qos
-            timeout_s = _clear_flush_timeout_s(clears + 1, qos=qos)
-            if not client.publish_and_flush(
-                will["topic"], "", qos=qos, retain=True, timeout=timeout_s
-            ):
-                _LOG.warning(
-                    "Emitter.stop(clear_retained=True): the broker did not confirm the tree's "
-                    "%d retained clears (not connected, or no answer within %.1fs); some may "
-                    "still be retained there",
-                    clears,
-                    timeout_s,
-                )
-        self._root.stop(announce=False)
+        # None: an injected transport, whose draining is the caller's. False: the
+        # clears did not reach the broker, so a clean-slate re-run may start dirty,
+        # which is the one thing this path exists to prevent.
+        if self._root.stop(announce=False) is False:
+            _LOG.warning(
+                "Emitter.stop(clear_retained=True): the broker did not confirm the tree's "
+                "retained clears; some may still be retained there"
+            )
 
     def update_bess_config(self, config: BESSConfig) -> None:
         """Replace (or add) a BESS device's configuration keyed by
