@@ -21,7 +21,7 @@ Property values that resolve to ``None`` are skipped (Homie 5 allows missing
 properties — the property's retained topic just isn't updated this tick).
 
 A number whose profile property carries a ``literal`` form goes into the bag
-already written in it (``ebus_panel_sim.wire.literal``), so the diff and the
+already written in it (``ebus_devicekit.literal``), so the diff and the
 wire see the panel's text, not the physics model's full-precision float."""
 
 from __future__ import annotations

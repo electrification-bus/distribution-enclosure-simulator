@@ -1559,11 +1559,13 @@ class Emitter:
 
         ``door/state`` and ``status/cloud-connection`` are enum properties, and the
         SDK refuses an outbound value their format does not list rather than
-        publishing it. The publisher commits the whole diff either way, so a refused
-        value leaves the broker holding the previous one while the next tick carrying
-        the same value diffs to nothing: the panel would go on publishing a value the
-        publisher had replaced, with one warning at the first tick and silence after.
-        Refusing here, as ``bess_communication`` is refused, keeps that unreachable.
+        publishing it. Unrefused here, the value never reaches the broker and
+        ``ebus_devicekit``'s publisher retries it every tick, logging each time,
+        since it commits only what ``set_value`` accepted. So the panel keeps
+        publishing the value the publisher replaced, and says so repeatedly rather
+        than silently. Refusing here, as ``bess_communication`` is refused, keeps
+        that from arising: the publisher is told which field is wrong and why,
+        instead of a log line per tick naming a property path.
 
         ``UNCONNECTED`` is the catalog's word for a panel that is not connected;
         ``DISCONNECTED`` is the obvious guess and is not one of the values."""
