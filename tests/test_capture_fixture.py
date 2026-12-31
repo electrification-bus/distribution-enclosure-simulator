@@ -100,3 +100,17 @@ def test_capture_records_what_the_panel_declares_and_leaves_unvalued(rec: PahoRe
         if device.type == "circuit":
             assert device.declares("pcs/priority")
             assert device.value("pcs/priority") is None
+
+
+def test_capture_notes_an_fsr_value_published_under_a_disabled_enablement() -> None:
+    """The emitter values the FSR only while ENABLED, as every captured panel does,
+    so a value published under another enablement does not come back. No reference
+    capture does this, which is why the note needs its own test: without one,
+    never firing would pass."""
+    tree = _tree()
+    panel = next(d for d in tree.values() if d.type == "distribution-enclosure")
+    panel.properties["pcs/feed-import-limit-enablement"] = "DISABLED"
+    panel.properties["pcs/feed-import-limit"] = "160.0"
+    _definition, notes = definition_from_tree(tree, mask=False)
+    (note,) = [n for n in notes if n.key == "feed-import-limit-a"]
+    assert "republishes as 0.0" in note.note

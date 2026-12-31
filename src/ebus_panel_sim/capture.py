@@ -1231,6 +1231,17 @@ class _Mapper:
             md["feed-import-limit-enablement"] = feed
             if (feed_limit := d.value("pcs/feed-import-limit")) is not None:
                 md["feed-import-limit-a"] = feed_limit
+                # The emitter values the limit only while ENABLED, as the panels do,
+                # so a value published under any other enablement does not come back.
+                # None of the captures does this; the note is here so that if one
+                # ever does, the value is not lost without a word.
+                if feed != "ENABLED" and _finite(feed_limit, pid, "pcs/feed-import-limit"):
+                    self.note(
+                        pid,
+                        "feed-import-limit-a",
+                        f"published {feed_limit} while the limit is {feed}, which republishes "
+                        "as 0.0: the limit is valued only while ENABLED",
+                    )
         if (pcs_enabled := d.value("pcs/enabled")) is not None:
             md["pcs-enabled"] = pcs_enabled
         if (pcs_active := d.value("pcs/active")) is not None:
