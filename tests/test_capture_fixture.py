@@ -114,3 +114,32 @@ def test_capture_notes_an_fsr_value_published_under_a_disabled_enablement() -> N
     _definition, notes = definition_from_tree(tree, mask=False)
     (note,) = [n for n in notes if n.key == "feed-import-limit-a"]
     assert "republishes as 0.0" in note.note
+
+
+def test_capture_notes_the_feedthrough_power_a_definition_cannot_carry() -> None:
+    """Feedthrough load is carried only by circuits placed downstream of the lugs.
+    A panel's feedthrough is whatever is wired beyond its downstream lugs, which
+    has no breaker and appears in no circuit device, so a definition reproducing
+    this tree's device set cannot carry it and the replay publishes 0 W there.
+    The note is what keeps that from being silent."""
+    _definition, notes = definition_from_tree(_tree(), mask=False)
+    (note,) = [n for n in notes if n.key == "feedthrough"]
+    assert "W, which a definition cannot express" in note.note
+
+
+def test_a_panel_with_no_feedthrough_is_not_noted() -> None:
+    """Most panels feed nothing through, so a note on a zero reading would land on
+    every capture of one and say nothing. Without this, noting unconditionally
+    passes: the fixture panel's own feedthrough is non-zero."""
+    tree = _tree()
+    # Identified as ``_lugs`` identifies it: by ``info/direction`` when the panel
+    # publishes one, and otherwise by the device id.
+    downstream = next(
+        d
+        for device_id, d in tree.items()
+        if d.type == "lugs"
+        and ((d.value("info/direction") or "").lower() == "downstream" or "-dn" in device_id)
+    )
+    downstream.properties["meter/active-power"] = "0.0"
+    _definition, notes = definition_from_tree(tree, mask=False)
+    assert not [n for n in notes if n.key == "feedthrough"]

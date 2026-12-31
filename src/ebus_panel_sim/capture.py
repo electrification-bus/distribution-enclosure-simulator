@@ -1344,6 +1344,22 @@ class _Mapper:
                 "fed-by",
                 "fed by another distribution enclosure, which a definition cannot express",
             )
+        # Feedthrough load is the sum over the circuits placed downstream of the
+        # lugs, so a definition carries it only as circuits. A panel's feedthrough
+        # is whatever is wired beyond its downstream lugs, which has no breaker and
+        # appears in no circuit device, so a definition that reproduces this tree's
+        # device set cannot carry it: the replay publishes 0 W here and attributes
+        # the shortfall to the grid instead. Noted rather than left to be found by
+        # comparing two trees.
+        if direction == "downstream" and (active := d.value("meter/active-power")) is not None:
+            watts = _finite(active, device_id, "meter/active-power")
+            if watts:
+                self.note(
+                    device_id,
+                    "feedthrough",
+                    f"the lugs report {watts} W, which a definition cannot express: "
+                    "feedthrough is carried only by circuits placed downstream of the lugs",
+                )
         return DeviceInstance("lugs", self.ids[device_id], f"{direction.title()} lugs", md)
 
     def _identity(self, entity_class: str, device_id: str, d: Device) -> dict[str, str]:
