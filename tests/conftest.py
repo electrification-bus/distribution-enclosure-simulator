@@ -67,12 +67,39 @@ class PahoRecorder:
 @pytest.fixture(autouse=True)
 def mock_paho() -> object:
     """Patch paho so no real MQTT socket opens; is_connected/publish/subscribe
-    all report success. Autouse: every test gets a mocked transport."""
+    all report success. Autouse: every test gets a mocked transport.
+
+    CONNACK has to be delivered, not just implied by ``is_connected()``. From
+    ebus-mqtt-client 0.8.0 ``MqttClient`` holds every publish issued before the
+    link is up and flushes it on connect, so that paho's replay of what it still
+    held cannot overwrite the tree the SDK republishes (python-sdk 0.26.0,
+    ebus-mqtt-client GH #21). The gate is ``MqttClient._link_ready``, which is
+    deliberately distinct from paho's ``is_connected()``: it is set only inside
+    the flush, which runs from ``_on_connect``. A ``MagicMock`` stores the
+    ``on_connect`` assignment and never calls it, so without this every publish
+    stays in the hold and every retained-topic assertion sees nothing.
+
+    ``MqttClient.start()`` calls ``loop_start()``, which in the real client is
+    where paho's network thread begins and CONNACK eventually arrives, so that
+    is where this fires it: synchronously, with ``rc=0`` and empty flags, so
+    ``session_present`` is false and the flush reclaims rather than leaving
+    paho to replay.
+    """
     with patch("ebus_mqtt_client.client.mqtt.Client") as mock_cls:
         paho = MagicMock()
         paho.is_connected.return_value = True
         paho.subscribe.return_value = (0, 1)  # (MQTT_ERR_SUCCESS, msg_id)
         paho.publish.return_value = MagicMock(rc=0)  # MQTT_ERR_SUCCESS
+
+        def connack(*_args: object, **_kwargs: object) -> None:
+            on_connect = paho.on_connect
+            # Only once MqttClient.__init__ has bound its handler; before that
+            # the attribute is the mock's own auto-created child.
+            if not isinstance(on_connect, MagicMock):
+                on_connect(paho, None, {}, 0)
+
+        paho.loop_start.side_effect = connack
+        paho.loop_forever.side_effect = connack
         mock_cls.return_value = paho
         yield paho
 

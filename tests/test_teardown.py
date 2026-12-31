@@ -13,9 +13,11 @@ late-joining consumer sees, rather than the mechanism.
 
 from __future__ import annotations
 
+import inspect
 import logging
 from unittest.mock import MagicMock, patch
 
+import ebus_sdk
 import pytest
 from ebus_mqtt_client import MqttClient
 
@@ -25,6 +27,24 @@ from ebus_panel_sim.wire.set_router import SetterRegistry
 
 from .conftest import PahoRecorder, effective_retained
 from .test_emitter_public_surface import _manifest
+
+# How many times the root's ``$state`` is cleared beyond ``delete()``'s own: the
+# emitter's flush re-clears it, and from SDK 0.25.0 ``Device.stop()`` re-clears and
+# flushes it too, for the same reason. The emitter's warning counts the tree's
+# clears and neither re-clear.
+_ROOT_STATE_RECLEARS = 2
+
+
+def _sdk_stop_flush_timeout_s() -> float:
+    """``Device.stop``'s own ``flush_timeout`` default, read off its signature.
+
+    Derived rather than restated: a copy of it here would agree today and never
+    detect the SDK changing it, which is the defect class this suite exists to
+    catch elsewhere."""
+    default = inspect.signature(ebus_sdk.Device.stop).parameters["flush_timeout"].default
+    assert isinstance(default, float)
+    return default
+
 
 ROOT_STATE = "ebus/5/p1/$state"
 
@@ -233,13 +253,24 @@ def test_clear_retained_lands_every_clear_before_disconnecting(mock_paho: MagicM
 def test_clear_retained_sizes_its_wait_from_the_topics_it_clears(
     mock_paho: MagicMock, rec: PahoRecorder
 ) -> None:
-    """The one flush waits for as many topics as the stop actually clears, the
-    flush's own re-clear of the root's ``$state`` included."""
+    """The emitter's flush waits for as many topics as the stop actually clears, its
+    own re-clear of the root's ``$state`` included.
+
+    The SDK's ``stop()`` flushes a re-clear of the same topic for the same reason
+    from 0.25.0, so a second flush follows at the SDK's own bound. That one is
+    redundant while the emitter keeps its flush, which it does only because
+    ``stop()`` discards the result and the emitter reports it
+    (``test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land``).
+    Its bound is read off the SDK's signature rather than restated, so this does
+    not become a copy that cannot detect the SDK changing it."""
     emitter, broker = _live_tree(mock_paho)
     rec.reset()
     emitter.stop(clear_retained=True)
     cleared = [t for (t, d, _q, r) in rec.published if d == "" and r]
-    assert broker.flush_timeouts == [_clear_flush_timeout_s(len(cleared), qos=2)]
+    assert broker.flush_timeouts == [
+        _clear_flush_timeout_s(len(cleared), qos=2),
+        _sdk_stop_flush_timeout_s(),
+    ]
 
 
 def test_the_clear_flush_timeout_grows_with_the_tree_and_its_qos() -> None:
@@ -260,7 +291,8 @@ def test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land(
 ) -> None:
     """A broker that stops acknowledging must not hang the stop or raise from it:
     the stop says how many of the tree's clears it could not confirm, not counting
-    the flush's own re-clear, and closes the connection anyway."""
+    either re-clear of the root's ``$state`` (the emitter's flush and, from SDK
+    0.25.0, ``stop()``'s own), and closes the connection anyway."""
     emitter, broker = _live_tree(mock_paho)
     broker.stall()
     rec.reset()
@@ -273,7 +305,10 @@ def test_clear_retained_warns_and_still_stops_when_the_clears_do_not_land(
         if r.name == "ebus_panel_sim.emitter" and r.levelno == logging.WARNING
     ]
     assert len(warnings) == 1, caplog.text
-    assert f"did not confirm the tree's {len(cleared) - 1} retained clears" in warnings[0]
+    assert (
+        f"did not confirm the tree's {len(cleared) - _ROOT_STATE_RECLEARS} retained clears"
+        in (warnings[0])
+    )
     mock_paho.disconnect.assert_called_once()
 
 

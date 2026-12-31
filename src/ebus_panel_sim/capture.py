@@ -257,7 +257,13 @@ def capture_live(
     seen: set[tuple[str, str, str]] = set()
     last_new = time.monotonic()
 
-    def on_property(device_id: str, node: str, prop: str, new: str, old: str | None) -> None:
+    def on_property(
+        device_id: str, node: str, prop: str, new: str | None, old: str | None
+    ) -> None:
+        # ``new`` is None where the panel retracted the property's retained value,
+        # from ebus-sdk 0.25.0. Either way the triple has been heard from, which is
+        # all this tracks: the Controller has already removed the property from the
+        # device, so ``snapshot()`` reads it as absent rather than as a value.
         nonlocal last_new
         del new, old
         if (device_id, node, prop) not in seen:
