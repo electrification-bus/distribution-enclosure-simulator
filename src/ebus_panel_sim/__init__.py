@@ -2,9 +2,12 @@
 
 Architecture (v0.3.0):
 
-- **Wire layer** (``wire/``): vendored Homie 5 device profiles + mapping descriptors,
-  graph builder, diff-only publisher, /set setter fan-in, and the property/bag diff
-  cache over a thin ebus-sdk seam (ebus-sdk owns $description/$state/LWT/encoding).
+- **Wire layer**: the graph builder, the diff-only publisher, the /set setter fan-in
+  and the property-bag diff cache are ``ebus-devicekit``'s, shared with other eBus
+  publishers. What stays in ``wire/`` is this enclosure's half: the vendored Homie 5
+  profiles, mapping descriptors and spec catalogs, the snapshot-to-bag translator and
+  its resolver table, and the panel's inputs to the graph build. ebus-sdk owns
+  $description/$state/LWT/encoding beneath both.
 - **Native devices** (``native_devices/``): emitter-resident, configured-and-self-driving
   device runtimes (BESS dispatch, load shedding).
 - **Manifest physics** (``manifest_physics.py``): typed accessor over

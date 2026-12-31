@@ -288,9 +288,10 @@ def _grid_power_from_lugs_and_bess(upstream_active_w: float, bess_ac_w: float) -
     Charging used to be credited only against the PV surplus visible at the lugs, so
     that a charging BESS "never creates extra grid import". That clamp is gone. It
     was a dispatch policy enforced in the wrong module, and it enforced it against
-    the one mode that does not want it: ``self-consumption`` already charges from
-    ``pv_surplus_w`` alone (``native_devices/bess.py``), so the clamp never bound
-    there, while ``backup-only`` deliberately charges from the utility -- and the
+    the one mode that does not want it: with a single battery ``self-consumption``
+    charges from ``pv_surplus_w`` alone (``native_devices/bess.py``), so the clamp
+    never bound there, while ``backup-only`` deliberately charges from the utility
+    -- and the
     clamp silently deleted exactly that import from the reading. The energy did not
     stop arriving; the meter stopped saying where it came from, which is the one
     thing a meter is for. It also put the node balance out by the amount hidden.
