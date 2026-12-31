@@ -1550,7 +1550,7 @@ class Emitter:
         publishing it. The publisher commits the whole diff either way, so a refused
         value leaves the broker holding the previous one while the next tick carrying
         the same value diffs to nothing: the panel would go on publishing a value the
-        producer had replaced, with one warning at the first tick and silence after.
+        publisher had replaced, with one warning at the first tick and silence after.
         Refusing here, as ``bess_communication`` is refused, keeps that unreachable.
 
         ``UNCONNECTED`` is the catalog's word for a panel that is not connected;

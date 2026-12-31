@@ -63,7 +63,7 @@ Every commit is validated by:
 
 ## Emitter Internals
 
-The emitter is the **publisher** half of the eBus publisher/emitter split: the publisher (a simulator, a real gateway, or a modelling agent) computes the generation-side physics (solar curves, HVAC modulation, weather, battery schedules) and hands the emitter a per-tick driving signal via `TickInputs`. The emitter derives wire-facing telemetry from that signal and publishes it. It does **not** run the generation models itself.
+The emitter is the **wire-facing** half of this package: the publisher driving it (a simulator, a real gateway, or a modelling agent) computes the generation-side physics (solar curves, HVAC modulation, weather, battery schedules) and hands the emitter a per-tick driving signal via `TickInputs`. The emitter derives wire-facing telemetry from that signal and publishes it. It does **not** run the generation models itself.
 
 ### Per-tick flow
 
