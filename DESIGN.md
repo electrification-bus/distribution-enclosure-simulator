@@ -102,8 +102,9 @@ The internal handler for `shed/asserted-islanding-state` does what a SPAN panel 
 | Concern | Owner |
 |---|---|
 | Homie wire mechanics (`$description`/`$state`, parent-child arrays, retained topics + value encoding, LWT) | ebus-sdk (emitter builds the `Device` tree + capability nodes and drives the start/stop lifecycle) |
-| Device profiles + property graph + diff publishing | emitter |
-| Settable-property routing (`/set` to internal state) | emitter |
+| Device profiles, mapping descriptors and spec catalogs | emitter |
+| Property graph and diff publishing | ebus-devicekit |
+| Settable-property routing (`/set` to internal state) | ebus-devicekit's registry, emitter's handlers |
 | Relay state machine (locked > /set > shed > default-CLOSED) | emitter |
 | BESS dispatch + SOC/SOE integration | emitter |
 | Load-shedding policy (SOC threshold, off-grid priority) | emitter |

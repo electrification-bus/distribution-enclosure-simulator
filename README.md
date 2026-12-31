@@ -34,7 +34,7 @@ The import package is `ebus_panel_sim`. During local development, pin a path ins
 ebus-panel-sim = { path = "../distribution-enclosure-simulator", editable = true }
 ```
 
-It depends on `ebus-sdk`.
+It depends on `ebus-sdk` for the Homie wire and `ebus-devicekit` for the device-tree layer it shares with other eBus publishers.
 
 > Before 0.3.0 this package was named `panel-sim`, importing as `panel_sim`, and was
 > installable only from git. Update both the dependency and your imports.
@@ -224,7 +224,7 @@ def main() -> None:
         DeviceInstance("lugs", "abc-123-lugs-up", "Upstream lugs", {"direction": "upstream"}),
         DeviceInstance("circuit", "kitchen", "Kitchen", metadata={
             "tab-numbers": "1", "breaker-rating-a": "20",
-            "default-priority": "NICE_TO_HAVE", "relay-behavior": "controllable",
+            "default-priority": "SOC_THRESHOLD", "relay-behavior": "controllable",
             "placement": "downstream-of-lugs",
         }),
         DeviceInstance("bess", "abc-123-bess", "Battery", metadata={
