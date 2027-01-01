@@ -32,6 +32,7 @@ from ebus_devicekit import (
     make_set_callback,
     root_instance_of,
 )
+from ebus_sdk import enum_format_values
 
 from ebus_panel_sim.definition import PanelDefinition
 from ebus_panel_sim.energy_integrator import EnergyIntegrator
@@ -131,7 +132,11 @@ def _busbar_current(site_w: float, service_voltage_v: float) -> float | None:
 def _declared_enum(
     profiles: ProfileTable, entity_class: str, capability: str, prop: str
 ) -> frozenset[str]:
-    """The values a profile's enum property declares in its ``$format``."""
+    """The values a profile's enum property declares in its ``$format``.
+
+    Split by ``ebus_sdk.enum_format_values`` rather than here, so the parse stays
+    the SDK's: the convention makes surrounding whitespace significant, which a
+    stripping split would quietly discard."""
     profile = profiles.get(entity_class)
     cap = profile.capabilities.get(capability) if profile is not None else None
     declared = cap.properties.get(prop) if cap is not None else None
@@ -139,7 +144,17 @@ def _declared_enum(
         raise ProfileValidationError(
             f"{entity_class} profile declares no enum {capability}/{prop}"
         )
-    return frozenset(declared.format.split(","))
+    values = enum_format_values(declared.format)
+    if values is None:
+        # Only a format declaring no values returns None, which the check above
+        # already covers for an empty string; this narrows the Optional rather
+        # than adding a rule. A malformed format is not refused here: measured,
+        # ``a,,b`` returns ``['a', '', 'b']``, the same empty member the split
+        # this replaced carried through.
+        raise ProfileValidationError(
+            f"{entity_class} profile declares no enum {capability}/{prop}"
+        )
+    return frozenset(values)
 
 
 def _reported_link_statuses(
