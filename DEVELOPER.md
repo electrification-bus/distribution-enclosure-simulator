@@ -42,14 +42,18 @@ uv run mypy --strict src/ebus_panel_sim tests
 uv add <package>          # runtime
 uv add --group dev <pkg>  # dev only
 
-# Take a just-published version of an eBus dependency. The plain resolve, and
-# --refresh, and --refresh-package, all serve the PREVIOUS release from uv's
-# index cache; a scoped clean is what makes the new one visible. --force is
-# needed wherever uv-launched MCP servers hold an exclusive lock on ~/.cache/uv,
-# which is most development machines here: without it the clean waits and then
-# times out.
+# Take a newer version of a dependency. The pins here are floors with no
+# ceilings, so a plain `uv lock` keeps the version already locked: it still
+# satisfies the floor, and uv does not upgrade what it does not have to. Clearing
+# the cache does not change that. Name the package to move instead.
+uv lock --upgrade-package <package>
+
+# Only if that still reports the old version for a release published minutes ago:
+# uv's copy of the index can be stale, and neither --refresh nor --refresh-package
+# replaces it. --force is needed wherever uv-launched MCP servers hold an
+# exclusive lock on ~/.cache/uv, which is most development machines here;
+# without it the clean waits and then times out.
 uv cache clean <package> --force
-uv lock
 ```
 
 To check that a change is wire-neutral, compare the retained tree before and after it, but drop `$description.version` first: it is a wall-clock stamp, so two runs never match byte for byte otherwise. `tests/test_definition.py`'s `_stable` does this.
