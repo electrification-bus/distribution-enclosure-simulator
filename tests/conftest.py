@@ -85,7 +85,11 @@ def mock_paho() -> object:
     ``session_present`` is false and the flush reclaims rather than leaving
     paho to replay.
     """
-    with patch("ebus_mqtt_client.client.mqtt.Client") as mock_cls:
+    # The public path, not ``ebus_mqtt_client.client.mqtt.Client``. That module
+    # does ``import paho.mqtt.client as mqtt`` and constructs ``mqtt.Client(...)``,
+    # resolving the attribute at call time, so the two name one object and this
+    # intercepts identically while depending on nothing of that package's layout.
+    with patch("paho.mqtt.client.Client") as mock_cls:
         paho = MagicMock()
         paho.is_connected.return_value = True
         paho.subscribe.return_value = (0, 1)  # (MQTT_ERR_SUCCESS, msg_id)
