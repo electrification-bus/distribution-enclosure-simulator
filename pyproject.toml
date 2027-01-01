@@ -42,16 +42,17 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    # The upper bound is a convention, not a recorded incompatibility. ebus-sdk is
-    # 0.x, where a minor release is allowed to break API, so the cap defaults to the
-    # next minor. Raise it deliberately once the suite is verified against that
-    # minor. Do not read the cap as evidence that the next minor is known to break.
-    # It matters to consumers, not just here, because this cap is what pins anything
-    # depending on ebus-panel-sim, which is why it was raised from <0.23: that cap
-    # excluded every SDK release from 0.23 to 0.28 and no consumer could take both.
-    "ebus-sdk>=0.29,<0.30",
+    # A floor and no ceiling, deliberately. This is a library, so a ceiling here
+    # propagates to every application beneath it: the old <0.23 cap excluded every
+    # SDK release from 0.23 on and no consumer could take ebus-panel-sim alongside
+    # a current SDK. A ceiling also blocked this package twice in one day, each
+    # time waiting on ebus-devicekit to release a wider pin. The lock file is what
+    # defends a deployment; an application wanting a checkpoint pins its own
+    # versions. Verify the suite against a new minor when taking it, which is a
+    # release-checklist step rather than something metadata can enforce.
+    "ebus-sdk>=0.30",
     # The shared wire layer, extracted from this package's own wire/ modules.
-    "ebus-devicekit>=0.2.1,<0.3",
+    "ebus-devicekit>=0.2.2",
     "pyyaml>=6.0",
 ]
 
