@@ -364,7 +364,7 @@ def test_load_shed_off_grid_opens_off_grid_priority_circuit() -> None:
     manifest = DeviceManifest(
         instances=(
             _panel_inst(),
-            _circuit_inst("hot_tub", priority="OFF_GRID"),
+            _circuit_inst("hot-tub", priority="OFF_GRID"),
             _circuit_inst("fridge", tabs="3", priority="MUST_HAVE"),
             _bess_inst(),
         )
@@ -385,13 +385,13 @@ def test_load_shed_off_grid_opens_off_grid_priority_circuit() -> None:
     em.start()
     snap = em.publish_tick(
         TickInputs(
-            current_time=0.0, grid_online=False, circuits={"hot_tub": 3000.0, "fridge": 200.0}
+            current_time=0.0, grid_online=False, circuits={"hot-tub": 3000.0, "fridge": 200.0}
         ),
     )
     # OFF_GRID priority shed regardless of SOC.
-    assert snap.circuits["hot_tub"].relay_state == "OPEN"
-    assert snap.circuits["hot_tub"].relay_requester == "LOAD_SHED"
-    assert snap.circuits["hot_tub"].instant_power_w == 0.0
+    assert snap.circuits["hot-tub"].relay_state == "OPEN"
+    assert snap.circuits["hot-tub"].relay_requester == "LOAD_SHED"
+    assert snap.circuits["hot-tub"].instant_power_w == 0.0
     # MUST_HAVE not shed.
     assert snap.circuits["fridge"].relay_state == "CLOSED"
     assert snap.circuits["fridge"].instant_power_w == 200.0
@@ -438,7 +438,7 @@ def test_user_override_beats_load_shed() -> None:
     manifest = DeviceManifest(
         instances=(
             _panel_inst(),
-            _circuit_inst("hot_tub", priority="OFF_GRID"),
+            _circuit_inst("hot-tub", priority="OFF_GRID"),
             _bess_inst(),
         )
     )
@@ -456,14 +456,14 @@ def test_user_override_beats_load_shed() -> None:
         load_shedding_config=LoadSheddingConfig(soc_threshold_pct=20.0),
     )
     em.start()
-    em.relays.set_user_override("hot_tub", RelayState.CLOSED)
+    em.relays.set_user_override("hot-tub", RelayState.CLOSED)
     snap = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=False, circuits={"hot_tub": 3000.0}),
+        TickInputs(current_time=0.0, grid_online=False, circuits={"hot-tub": 3000.0}),
     )
     # Operator commanded CLOSED; load-shed wants OPEN; operator wins.
-    assert snap.circuits["hot_tub"].relay_state == "CLOSED"
-    assert snap.circuits["hot_tub"].relay_requester == "USER"
-    assert snap.circuits["hot_tub"].instant_power_w == 3000.0
+    assert snap.circuits["hot-tub"].relay_state == "CLOSED"
+    assert snap.circuits["hot-tub"].relay_requester == "USER"
+    assert snap.circuits["hot-tub"].instant_power_w == 3000.0
 
 
 def test_always_on_beats_load_shed() -> None:
@@ -471,7 +471,7 @@ def test_always_on_beats_load_shed() -> None:
     manifest = DeviceManifest(
         instances=(
             _panel_inst(),
-            _circuit_inst("smoke_alarm", priority="OFF_GRID", relay_behavior="always-on"),
+            _circuit_inst("smoke-alarm", priority="OFF_GRID", relay_behavior="always-on"),
             _bess_inst(),
         )
     )
@@ -490,19 +490,19 @@ def test_always_on_beats_load_shed() -> None:
     )
     em.start()
     snap = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=False, circuits={"smoke_alarm": 50.0}),
+        TickInputs(current_time=0.0, grid_online=False, circuits={"smoke-alarm": 50.0}),
     )
     # Always-on cannot open regardless.
-    assert snap.circuits["smoke_alarm"].relay_state == "CLOSED"
-    assert snap.circuits["smoke_alarm"].relay_requester == "CONFIGURATION"
-    assert snap.circuits["smoke_alarm"].instant_power_w == 50.0
+    assert snap.circuits["smoke-alarm"].relay_state == "CLOSED"
+    assert snap.circuits["smoke-alarm"].relay_requester == "CONFIGURATION"
+    assert snap.circuits["smoke-alarm"].instant_power_w == 50.0
 
 
 def test_shed_clears_when_grid_recovers() -> None:
     manifest = DeviceManifest(
         instances=(
             _panel_inst(),
-            _circuit_inst("hot_tub", priority="OFF_GRID"),
+            _circuit_inst("hot-tub", priority="OFF_GRID"),
             _bess_inst(),
         )
     )
@@ -520,16 +520,16 @@ def test_shed_clears_when_grid_recovers() -> None:
     )
     em.start()
     snap_off = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=False, circuits={"hot_tub": 3000.0}),
+        TickInputs(current_time=0.0, grid_online=False, circuits={"hot-tub": 3000.0}),
     )
-    assert snap_off.circuits["hot_tub"].relay_state == "OPEN"
+    assert snap_off.circuits["hot-tub"].relay_state == "OPEN"
 
     snap_back = em.publish_tick(
-        TickInputs(current_time=1.0, grid_online=True, circuits={"hot_tub": 3000.0}),
+        TickInputs(current_time=1.0, grid_online=True, circuits={"hot-tub": 3000.0}),
     )
     # Grid restored, shed cleared, circuit back online.
-    assert snap_back.circuits["hot_tub"].relay_state == "CLOSED"
-    assert snap_back.circuits["hot_tub"].instant_power_w == 3000.0
+    assert snap_back.circuits["hot-tub"].relay_state == "CLOSED"
+    assert snap_back.circuits["hot-tub"].instant_power_w == 3000.0
 
 
 def test_internal_setters_registered_when_no_producer_handler() -> None:

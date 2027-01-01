@@ -299,7 +299,7 @@ def test_a_non_controllable_circuit_is_not_shed_off_grid() -> None:
     manifest = DeviceManifest(
         instances=(
             _panel(),
-            _circuit("hot_tub", tabs="1", priority="OFF_GRID"),
+            _circuit("hot-tub", tabs="1", priority="OFF_GRID"),
             _circuit(
                 "solar",
                 tabs="3",
@@ -334,10 +334,10 @@ def test_a_non_controllable_circuit_is_not_shed_off_grid() -> None:
         TickInputs(
             current_time=0.0,
             grid_online=False,
-            circuits={"hot_tub": 3000.0, "solar": -200.0},
+            circuits={"hot-tub": 3000.0, "solar": -200.0},
         )
     )
-    assert snap.circuits["hot_tub"].relay_state == "OPEN"
+    assert snap.circuits["hot-tub"].relay_state == "OPEN"
     assert snap.circuits["solar"].relay_state == "CLOSED"
 
 

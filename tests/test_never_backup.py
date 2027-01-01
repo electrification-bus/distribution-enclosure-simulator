@@ -188,12 +188,12 @@ def test_a_never_priority_circuit_accepts_a_priority_set() -> None:
 
 
 def test_a_never_backup_circuit_is_never_backup() -> None:
-    em = _emitter(_locked("well_pump"))
+    em = _emitter(_locked("well-pump"))
     em.start()
     snap = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=True, circuits={"well_pump": 500.0})
+        TickInputs(current_time=0.0, grid_online=True, circuits={"well-pump": 500.0})
     )
-    assert snap.circuits["well_pump"].is_never_backup is True
+    assert snap.circuits["well-pump"].is_never_backup is True
 
 
 def test_a_never_backup_circuit_declares_no_settable_on_its_priority() -> None:
@@ -201,17 +201,17 @@ def test_a_never_backup_circuit_declares_no_settable_on_its_priority() -> None:
     and on the read-only `shed/policy`. Homie 5 defaults it false, so the
     omission and an explicit `false` are the same claim, and the omission is
     what firmware publishes."""
-    assert "settable" not in _priority_declaration(_graph(_locked("well_pump")), "well_pump")
+    assert "settable" not in _priority_declaration(_graph(_locked("well-pump")), "well-pump")
 
 
 def test_a_never_backup_circuit_publishes_off_grid(rec: PahoRecorder) -> None:
     """ "Locked-priority circuits (commissioned permanently `OFF_GRID`) appear as
     `priority = OFF_GRID, $settable = false`" -- the guide. The value and the
     lock are published together or the pair is meaningless."""
-    em = _emitter(_locked("well_pump"))
+    em = _emitter(_locked("well-pump"))
     em.start()
-    em.publish_tick(TickInputs(current_time=0.0, grid_online=True, circuits={"well_pump": 500.0}))
-    assert rec.retained["ebus/5/well_pump/load-shed/priority"] == "OFF_GRID"
+    em.publish_tick(TickInputs(current_time=0.0, grid_online=True, circuits={"well-pump": 500.0}))
+    assert rec.retained["ebus/5/well-pump/load-shed/priority"] == "OFF_GRID"
 
 
 def test_a_never_backup_circuit_refuses_a_priority_set() -> None:
@@ -220,17 +220,17 @@ def test_a_never_backup_circuit_refuses_a_priority_set() -> None:
     unsubscribed topic -- must not move a commissioned circuit off
     `OFF_GRID`."""
     setters = SetterRegistry()
-    em = Emitter(DeviceManifest(instances=(_panel(), _locked("well_pump"))), setters)
+    em = Emitter(DeviceManifest(instances=(_panel(), _locked("well-pump"))), setters)
     em.start()
     handler = setters.get("circuit", "load-shed/priority")
     assert handler is not None
-    handler("circuit", "well_pump", "load-shed/priority", "NEVER")
+    handler("circuit", "well-pump", "load-shed/priority", "NEVER")
 
     snap = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=True, circuits={"well_pump": 500.0})
+        TickInputs(current_time=0.0, grid_online=True, circuits={"well-pump": 500.0})
     )
-    assert snap.circuits["well_pump"].priority == "OFF_GRID"
-    assert snap.circuits["well_pump"].is_never_backup is True
+    assert snap.circuits["well-pump"].priority == "OFF_GRID"
+    assert snap.circuits["well-pump"].is_never_backup is True
 
 
 def test_no_set_subscription_for_a_locked_priority(rec: PahoRecorder) -> None:
@@ -238,11 +238,11 @@ def test_no_set_subscription_for_a_locked_priority(rec: PahoRecorder) -> None:
     subscribes `/set` only for a settable property, so the declaration is what
     actually removes the command path."""
     manifest = DeviceManifest(
-        instances=(_panel(), _circuit("kitchen", tabs="1"), _locked("well_pump", tabs="3"))
+        instances=(_panel(), _circuit("kitchen", tabs="1"), _locked("well-pump", tabs="3"))
     )
     Emitter(manifest, SetterRegistry()).start()
     assert "ebus/5/kitchen/load-shed/priority/set" in rec.subscribed
-    assert "ebus/5/well_pump/load-shed/priority/set" not in rec.subscribed
+    assert "ebus/5/well-pump/load-shed/priority/set" not in rec.subscribed
 
 
 def test_settable_is_declared_exactly_when_a_circuit_is_not_never_backup() -> None:
@@ -254,8 +254,8 @@ def test_settable_is_declared_exactly_when_a_circuit_is_not_never_backup() -> No
     circuits = {
         "kitchen": _circuit("kitchen", tabs="1", priority="SOC_THRESHOLD"),
         "lights": _circuit("lights", tabs="3", priority="NEVER"),
-        "well_pump": _locked("well_pump", tabs="5"),
-        "hot_tub": _circuit("hot_tub", tabs="7", priority="OFF_GRID"),
+        "well-pump": _locked("well-pump", tabs="5"),
+        "hot-tub": _circuit("hot-tub", tabs="7", priority="OFF_GRID"),
     }
     graph = _graph(*circuits.values())
     physics = ManifestPhysicsView(DeviceManifest(instances=(_panel(), *circuits.values())))
@@ -279,7 +279,7 @@ def test_a_never_backup_circuit_still_sheds() -> None:
         DeviceManifest(
             instances=(
                 _panel(),
-                _locked("well_pump", tabs="1"),
+                _locked("well-pump", tabs="1"),
                 DeviceInstance(
                     "bess",
                     "p1-bess",
@@ -302,11 +302,11 @@ def test_a_never_backup_circuit_still_sheds() -> None:
     )
     em.start()
     snap = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=False, circuits={"well_pump": 1000.0})
+        TickInputs(current_time=0.0, grid_online=False, circuits={"well-pump": 1000.0})
     )
-    assert snap.circuits["well_pump"].relay_state == "OPEN"
-    assert snap.circuits["well_pump"].is_sheddable is True
-    assert snap.circuits["well_pump"].relay_requester == "LOAD_SHED"
+    assert snap.circuits["well-pump"].relay_state == "OPEN"
+    assert snap.circuits["well-pump"].is_sheddable is True
+    assert snap.circuits["well-pump"].relay_requester == "LOAD_SHED"
 
 
 def test_a_relay_locked_circuit_is_not_sheddable() -> None:
@@ -342,8 +342,8 @@ def test_islanding_attributes_a_commissioned_shed_to_load_shed(rec: PahoRecorder
     manifest = DeviceManifest(
         instances=(
             _panel(),
-            _locked("well_pump", tabs="1"),
-            _circuit("hot_tub", tabs="3", priority="OFF_GRID"),
+            _locked("well-pump", tabs="1"),
+            _circuit("hot-tub", tabs="3", priority="OFF_GRID"),
             DeviceInstance(
                 "bess",
                 "p1-bess",
@@ -371,15 +371,15 @@ def test_islanding_attributes_a_commissioned_shed_to_load_shed(rec: PahoRecorder
         TickInputs(
             current_time=0.0,
             grid_online=False,
-            circuits={"well_pump": 1000.0, "hot_tub": 3000.0},
+            circuits={"well-pump": 1000.0, "hot-tub": 3000.0},
         )
     )
-    assert snap.circuits["well_pump"].relay_state == "OPEN"
-    assert snap.circuits["hot_tub"].relay_state == "OPEN"
+    assert snap.circuits["well-pump"].relay_state == "OPEN"
+    assert snap.circuits["hot-tub"].relay_state == "OPEN"
 
     retained = rec.retained
-    assert retained["ebus/5/well_pump/switch/relay-requester"] == "LOAD_SHED"
-    assert retained["ebus/5/hot_tub/switch/relay-requester"] == "LOAD_SHED"
+    assert retained["ebus/5/well-pump/switch/relay-requester"] == "LOAD_SHED"
+    assert retained["ebus/5/hot-tub/switch/relay-requester"] == "LOAD_SHED"
 
 
 def test_a_never_backup_circuit_reports_no_requester_at_rest() -> None:
@@ -387,21 +387,21 @@ def test_a_never_backup_circuit_reports_no_requester_at_rest() -> None:
     `relay-controllable = false` does, a different flag on a different property
     -- so on-grid, closed, this circuit reports `NONE` like any other, and
     reports `LOAD_SHED` only in the tick where the shed actually opens it."""
-    em = _emitter(_locked("well_pump"))
+    em = _emitter(_locked("well-pump"))
     em.start()
     snap = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=True, circuits={"well_pump": 500.0})
+        TickInputs(current_time=0.0, grid_online=True, circuits={"well-pump": 500.0})
     )
-    assert snap.circuits["well_pump"].relay_requester == "NONE"
-    assert snap.circuits["well_pump"].relay_state == "CLOSED"
+    assert snap.circuits["well-pump"].relay_requester == "NONE"
+    assert snap.circuits["well-pump"].relay_state == "CLOSED"
 
 
 # --- The manifest input ----------------------------------------------------
 
 
 def test_the_physics_view_reads_the_commissioning_flag() -> None:
-    manifest = DeviceManifest(instances=(_panel(), _locked("well_pump")))
-    assert ManifestPhysicsView(manifest).circuit("well_pump").never_backup is True
+    manifest = DeviceManifest(instances=(_panel(), _locked("well-pump")))
+    assert ManifestPhysicsView(manifest).circuit("well-pump").never_backup is True
 
 
 def test_a_circuit_without_the_key_is_not_never_backup() -> None:
@@ -418,7 +418,7 @@ def test_never_backup_with_another_priority_is_rejected(priority: str) -> None:
     commissioning state. Rejected rather than silently rewritten, so the
     published priority is always the one the publisher wrote."""
     manifest = DeviceManifest(
-        instances=(_panel(), _circuit("well_pump", priority=priority, never_backup="true")),
+        instances=(_panel(), _circuit("well-pump", priority=priority, never_backup="true")),
     )
     with pytest.raises(ManifestValidationError, match="never-backup"):
         ManifestPhysicsView(manifest)
@@ -448,10 +448,10 @@ def test_relay_lock_and_priority_lock_are_independent() -> None:
     relay) and locking the priority leaves the relay settable."""
     graph = _graph(
         _circuit("solar", tabs="1", priority="OFF_GRID", relay_behavior="non-controllable"),
-        _locked("well_pump", tabs="3"),
+        _locked("well-pump", tabs="3"),
     )
     assert _priority_declaration(graph, "solar")["settable"] is True
-    assert _property_declaration(graph, "well_pump", "switch", "relay")["settable"] is True
+    assert _property_declaration(graph, "well-pump", "switch", "relay")["settable"] is True
 
 
 def test_a_circuit_carrying_both_locks() -> None:
@@ -466,15 +466,15 @@ def test_a_circuit_carrying_both_locks() -> None:
     relay lock's `CONFIGURATION`, because the relay lock is what holds the relay
     and no shed ever reaches it."""
     both = _circuit(
-        "well_pump",
+        "well-pump",
         tabs="1",
         priority="OFF_GRID",
         relay_behavior="non-controllable",
         never_backup="true",
     )
     graph = _graph(both)
-    assert "settable" not in _priority_declaration(graph, "well_pump")
-    assert "settable" not in _property_declaration(graph, "well_pump", "switch", "relay")
+    assert "settable" not in _priority_declaration(graph, "well-pump")
+    assert "settable" not in _property_declaration(graph, "well-pump", "switch", "relay")
 
     em = Emitter(
         DeviceManifest(
@@ -503,9 +503,9 @@ def test_a_circuit_carrying_both_locks() -> None:
     )
     em.start()
     snap = em.publish_tick(
-        TickInputs(current_time=0.0, grid_online=False, circuits={"well_pump": 1000.0})
+        TickInputs(current_time=0.0, grid_online=False, circuits={"well-pump": 1000.0})
     )
-    assert snap.circuits["well_pump"].relay_state == "CLOSED"
-    assert snap.circuits["well_pump"].relay_requester == "CONFIGURATION"
-    assert snap.circuits["well_pump"].is_sheddable is False
-    assert snap.circuits["well_pump"].is_never_backup is True
+    assert snap.circuits["well-pump"].relay_state == "CLOSED"
+    assert snap.circuits["well-pump"].relay_requester == "CONFIGURATION"
+    assert snap.circuits["well-pump"].is_sheddable is False
+    assert snap.circuits["well-pump"].is_never_backup is True
