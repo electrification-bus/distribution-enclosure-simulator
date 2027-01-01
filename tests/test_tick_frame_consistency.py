@@ -22,10 +22,17 @@ from typing import Any, Final, Literal
 
 import pytest
 
-from ebus_panel_sim import DeviceManifest, Emitter, RelayState, SetterRegistry, TickInputs
+from ebus_panel_sim import (
+    DeviceManifest,
+    Emitter,
+    LoadSheddingConfig,
+    RelayState,
+    SetterRegistry,
+    TickInputs,
+)
 
 from .conftest import PahoRecorder
-from .test_shared_meter import _tandem
+from .test_shared_meter import _tandem, _with
 
 _VARIANT: Final[Literal["span-alpha-test-b2"]] = "span-alpha-test-b2"
 
@@ -181,4 +188,60 @@ def test_the_relay_is_resolved_once_per_relay_not_once_per_circuit(
         f"one relay published as {hall} for hall and {porch} for porch; resolving "
         "per circuit asks the shared relay once per circuit, so a /set between the "
         "two is published by the second and not the first"
+    )
+
+
+def test_every_circuit_of_a_shared_breaker_agrees_on_its_priority(
+    rec: PahoRecorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same question for ``load-shed/priority``. The override is keyed by the
+    breaker, so reading it once per circuit let a ``/set`` land between two
+    circuits of one breaker and publish different priorities for a policy they
+    share. Reproduces the reported case: off grid, both circuits ``OFF_GRID`` and
+    shed, a ``/set`` to ``NEVER`` mid-build published ``hall`` as ``OFF_GRID`` and
+    ``porch`` as ``NEVER``, both ``OPEN`` with ``LOAD_SHED``.
+
+    The circuits' manifest *defaults* may legitimately differ, since a default is
+    a circuit's own; only the override is shared, so only the override is read
+    once and fanned out."""
+    manifest = _with(
+        _with(_tandem(), "hall", **{"default-priority": "OFF_GRID"}),
+        "porch",
+        **{"default-priority": "OFF_GRID"},
+    )
+    emitter = Emitter(
+        manifest,
+        SetterRegistry(),
+        variant=_VARIANT,
+        load_shedding_config=LoadSheddingConfig(soc_threshold_pct=20.0),
+    )
+    emitter.start()
+    fired = False
+
+    class _SetsOnFirstRead(dict[str, str]):
+        """Applies the override from inside the build's first read of this map,
+        which is where a network-thread ``/set`` would land."""
+
+        def get(self, key: str, default: Any = None) -> Any:
+            nonlocal fired
+            result = super().get(key, default)
+            if not fired:
+                fired = True
+                self["hall"] = "NEVER"
+            return result
+
+    monkeypatch.setattr(emitter, "_priority_overrides", _SetsOnFirstRead())
+    emitter.publish_tick(
+        TickInputs(
+            current_time=0.0,
+            grid_online=False,
+            circuits={"hall": 500.0, "porch": 500.0, "other": 500.0},
+        )
+    )
+    assert fired, "the injection point was never reached"
+    hall = rec.retained["ebus/5/hall/load-shed/priority"]
+    porch = rec.retained["ebus/5/porch/load-shed/priority"]
+    assert hall == porch, (
+        f"one breaker published priority {hall} for hall and {porch} for porch; the "
+        "override is keyed by the breaker and cannot differ between its circuits"
     )

@@ -1068,10 +1068,20 @@ class Emitter:
         # a ``/set`` arriving mid-build cannot shed against one priority and publish
         # another. Built whatever the shedding configuration, since step 6 needs it
         # either way.
-        effective_priorities = {
-            cid: self._priority_overrides.get(self._breaker_key(cid), cphys.default_priority)
-            for cid, cphys in circuits_phys.items()
+        # Once per *breaker*, for the same reason the relay is resolved once per
+        # relay below: reading the override once per circuit lets a ``/set`` land
+        # between two circuits of one breaker, which then publish different
+        # priorities for a policy they share. The default is a circuit's own, so
+        # only the override is shared out; a breaker with no override still lets
+        # its circuits differ, which is the manifest's answer rather than a race.
+        priority_overrides_by_breaker = {
+            relay: self._priority_overrides.get(relay)
+            for relay in dict.fromkeys(self._breakers[cid][0] for cid in circuits_phys)
         }
+        effective_priorities: dict[str, str] = {}
+        for cid, cphys in circuits_phys.items():
+            override = priority_overrides_by_breaker[self._breakers[cid][0]]
+            effective_priorities[cid] = cphys.default_priority if override is None else override
         if self._load_shedding is not None:
             shed_ids = self._load_shedding.decide_shed(
                 grid_online=tick.grid_online,
