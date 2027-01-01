@@ -50,7 +50,10 @@ dependencies = [
     # defends a deployment; an application wanting a checkpoint pins its own
     # versions. Verify the suite against a new minor when taking it, which is a
     # release-checklist step rather than something metadata can enforce.
-    "ebus-sdk>=0.30",
+    # >=0.32 is a requirement, not a preference: capture.py imports
+    # EBUS_HOMIE_DOMAIN and EBUS_HOMIE_VERSION_MAJOR, and emitter.py imports
+    # enum_format_values, none of which exists before 0.32.0.
+    "ebus-sdk>=0.32",
     # The shared wire layer, extracted from this package's own wire/ modules.
     "ebus-devicekit>=0.2.2",
     "pyyaml>=6.0",

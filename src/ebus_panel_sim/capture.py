@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any, cast, get_args
 
 from ebus_devicekit import DeviceInstance, DeviceManifest, SetterRegistry
+from ebus_sdk import EBUS_HOMIE_DOMAIN, EBUS_HOMIE_VERSION_MAJOR
 
 from ebus_panel_sim.definition import PanelDefinition, dump_definition, dump_ticks
 from ebus_panel_sim.emitter import Emitter, solar_circuits, unbooked_circuit_roles
@@ -49,7 +50,9 @@ from ebus_panel_sim.shared_hardware import declares_shared_breakers
 from ebus_panel_sim.tick_inputs import BESSCommunication, TickInputs
 from ebus_panel_sim.wire.profile_loader import Variant, load_profiles
 
-_DOMAIN = "ebus/5"
+# Derived, not written: the major version is the SDK's to set, and a hardcoded
+# "ebus/5" would silently misparse every topic the day it moves.
+_DOMAIN = f"{EBUS_HOMIE_DOMAIN}/{EBUS_HOMIE_VERSION_MAJOR}"
 _LINK_STATES = frozenset(get_args(BESSCommunication))
 _TYPE_PREFIX = "energy.ebus.device."
 # The circuits a SPAN panel adds for a commissioned PV or battery system.
