@@ -78,8 +78,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ebus-devicekit", specifier = ">=0.2.2,<0.3" },
-    { name = "ebus-sdk", specifier = ">=0.30,<0.31" },
+    { name = "ebus-devicekit", specifier = ">=0.2.2" },
+    { name = "ebus-sdk", specifier = ">=0.30" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]
 
