@@ -74,6 +74,18 @@ Every commit is validated by pre-commit and by the [`ci.yaml`](.github/workflows
 
 A release-worthy change bumps `__version__` in `src/ebus_panel_sim/__init__.py`, the single source of truth, and adds a `CHANGELOG.md` entry under a matching `## [x.y.z]` heading. Do not restate the version in `pyproject.toml`; `[tool.hatch.version]` reads it. The publish workflow refuses to upload when the tag and `__version__` disagree, because a PyPI upload can never be replaced.
 
+### Before tagging: sweep the dependency releases a consumer will now reach
+
+The dependency pins here are floors with no ceilings, so **the SDK version a consumer runs is theirs to resolve, not ours to cap**. A behaviour change in any release above our floor reaches them whenever they next resolve, carrying no version number of ours, which means our changelog is the only place it can be announced and the lock file is no evidence about what they will get.
+
+So, for each release of `ebus-sdk`, `ebus-devicekit` and `ebus-mqtt-client` between the floor the **previous** release of this package declared and what a consumer resolving today would take:
+
+1. Read its changelog for anything publisher-visible: a new refusal, a changed default, a property that stops or starts being published, a signature that moves.
+2. Record each one in our `CHANGELOG.md`, and say plainly that it arrives with the dependency version the consumer resolves rather than with our release.
+3. Where it can break a working definition, lead with what to check rather than with the history.
+
+Check what a consumer has actually seen, not what the dependency's changelog says. A warn-then-raise deprecation only warned them if our pin at the time let them reach the warning release: `ebus-panel-sim` 0.12.0 pins `ebus-sdk>=0.20.1,<0.23`, so the invalid-id warning added in SDK 0.28.0 never reached a single consumer, and the raise in 0.31.0 is their first notice. Assume nothing about their warning period without checking the pin that was live.
+
 ## Code of conduct
 
 Be respectful and constructive. We appreciate everyone who takes the time to file an issue, start a discussion, or send a pull request.

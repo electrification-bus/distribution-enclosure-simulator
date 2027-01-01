@@ -35,27 +35,27 @@ wheels = [
 
 [[package]]
 name = "ebus-devicekit"
-version = "0.2.2"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ebus-sdk" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/55/34/3d0f6e69eb056c8bdc576bab486ec82f296661213d516cd27524e1cb025e/ebus_devicekit-0.2.2.tar.gz", hash = "sha256:27d29a9610f4c991171bf7c754a8acc244acbc58e6ae84305870d6424d46b1d8", size = 75750, upload-time = "2026-12-31T21:01:17.123Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3f/fb/c6ce538d68c8e2aa490c18d9020469a1e00047264adfc5550de2be8db8f4/ebus_devicekit-0.3.0.tar.gz", hash = "sha256:259c30f1f84cf68290a120475e0a5bb2ab632e3b024418884bfd64b68ad7c84f", size = 80596, upload-time = "2027-01-01T01:42:31.538Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/18/e0/8209f2ca28cad971195cc7812d363c830a137b11186e43502e6fe1b55fae/ebus_devicekit-0.2.2-py3-none-any.whl", hash = "sha256:c18d042d2406fd277a30c5dd1321a13359b258a5291d10a77ae52879255a8503", size = 28583, upload-time = "2026-12-31T21:01:15.893Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/97/6124d56e64a552ec289441a6a22af9dc75cfd4097c8dbc6bda4e9d7f2b28/ebus_devicekit-0.3.0-py3-none-any.whl", hash = "sha256:fd55befe55057c9b65bfdb01908858f3a2884e2e922600b14b8b481a17ca2177", size = 31117, upload-time = "2027-01-01T01:42:30.417Z" },
 ]
 
 [[package]]
 name = "ebus-mqtt-client"
-version = "0.10.0"
+version = "0.10.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "paho-mqtt" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ca/f6/1134e6bcd577f20bfc449aa0c82e1969dab34c104124716b6faaabbbbfb8/ebus_mqtt_client-0.10.0.tar.gz", hash = "sha256:1741893c8080b1745c78a624aecb0ae5162b6b7bae47059b24e6ac295b34da54", size = 68639, upload-time = "2026-12-31T20:28:16.246Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/ce/08517daaadbf64fb3a0409756cfb381b558febd49d1449e97a3cb43fa9fd/ebus_mqtt_client-0.10.1.tar.gz", hash = "sha256:8ed5f9ea540a1a1d330e5bba567d78c20db1004959ec52c63ea8069517a66e7a", size = 69636, upload-time = "2027-01-01T00:18:21.586Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/2e/39cba995e6030e4b8fec341ff48e22d6018b5753e25782858f2402334e93/ebus_mqtt_client-0.10.0-py3-none-any.whl", hash = "sha256:30b0543353c213002e57859c6553b2bca8fd63952ebfe91384693b3185ad43ae", size = 31581, upload-time = "2026-12-31T20:28:14.918Z" },
+    { url = "https://files.pythonhosted.org/packages/64/51/eefc7a7667f0e5d16bad672eaea13d88baad8032a81fe1cf6323475d3864/ebus_mqtt_client-0.10.1-py3-none-any.whl", hash = "sha256:0db0ca6ca5ea963b2de920af495e5fb4d68d988199ad46621b650dcc50ce64be", size = 32110, upload-time = "2027-01-01T00:18:20.519Z" },
 ]
 
 [[package]]
@@ -94,14 +94,14 @@ dev = [
 
 [[package]]
 name = "ebus-sdk"
-version = "0.30.0"
+version = "0.31.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ebus-mqtt-client" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f6/b7/a877c0d0356d03a375fc3a833c245dd0f8b167cead19fce932b648a6c9fe/ebus_sdk-0.30.0.tar.gz", hash = "sha256:a71b2cd1ea1117676b285df4abe95100c10eb376be710dba678f128321b1a8f4", size = 275393, upload-time = "2026-12-31T20:50:20.695Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/42/64/174d36e4b485aa803f65b24f47ccce3edbd2db67cbfd799f41b8b634a496/ebus_sdk-0.31.0.tar.gz", hash = "sha256:378bbd73ae8bd64e24c89300bf71ceb531802829b7190ea4e9138bc02eb7a107", size = 278460, upload-time = "2027-01-01T00:29:19.55Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/26/11/fa331deac757606c98028912e20a7d02f71ffcbea99398aa1bdef4e2cb45/ebus_sdk-0.30.0-py3-none-any.whl", hash = "sha256:4e67b6ada9b798e1efe1413fc3ec109103e484565e5002d66054f3c101234ab9", size = 147044, upload-time = "2026-12-31T20:50:18.992Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/4c/6869f18507efc84332ed343f495fba2aa4ae8768d2bfbf83de971cc6c236/ebus_sdk-0.31.0-py3-none-any.whl", hash = "sha256:0731a652f18994d6081e0a161b3cb7018c866ff6e2e7aff78a178a63fc79a01f", size = 149092, upload-time = "2027-01-01T00:29:18.371Z" },
 ]
 
 [[package]]
