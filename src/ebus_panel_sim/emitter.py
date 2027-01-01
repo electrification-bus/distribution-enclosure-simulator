@@ -1064,11 +1064,25 @@ class Emitter:
         # grid comes back online or SOC recovers. Operator-set priority
         # overrides take precedence over manifest defaults.
         self._relays.clear_all_shed()
+        # Resolved once and read by both the shed decision and step 6's publish, so
+        # a ``/set`` arriving mid-build cannot shed against one priority and publish
+        # another. Built whatever the shedding configuration, since step 6 needs it
+        # either way.
+        # Once per *breaker*, for the same reason the relay is resolved once per
+        # relay below: reading the override once per circuit lets a ``/set`` land
+        # between two circuits of one breaker, which then publish different
+        # priorities for a policy they share. The default is a circuit's own, so
+        # only the override is shared out; a breaker with no override still lets
+        # its circuits differ, which is the manifest's answer rather than a race.
+        priority_overrides_by_breaker = {
+            relay: self._priority_overrides.get(relay)
+            for relay in dict.fromkeys(self._breakers[cid][0] for cid in circuits_phys)
+        }
+        effective_priorities: dict[str, str] = {}
+        for cid, cphys in circuits_phys.items():
+            override = priority_overrides_by_breaker[self._breakers[cid][0]]
+            effective_priorities[cid] = cphys.default_priority if override is None else override
         if self._load_shedding is not None:
-            effective_priorities = {
-                cid: self._priority_overrides.get(self._breaker_key(cid), cphys.default_priority)
-                for cid, cphys in circuits_phys.items()
-            }
             shed_ids = self._load_shedding.decide_shed(
                 grid_online=tick.grid_online,
                 bess_soc_pct=min_soc,
@@ -1079,10 +1093,23 @@ class Emitter:
 
         # Step 4: resolve final relay state per circuit (locked > /set > shed
         # > default-CLOSED) and gate publisher-reported power.
+        # Once per *relay*, not once per circuit, and read again in step 6 rather
+        # than re-resolved. A ``/set`` runs on the transport's network thread while
+        # this runs on the publisher's, so resolving twice let one frame gate power
+        # by the old state and publish the new one; resolving per circuit would
+        # still let the circuits of one multi-load breaker straddle a ``/set`` and
+        # disagree about their shared relay. ``RelayResolver.state`` already
+        # collapses a circuit to its relay, so keying on the relay is the same
+        # question asked once. A ``/set`` mid-build now lands whole on the next
+        # tick, which is what ``_register_internal_setters`` already promises.
+        resolved_relays = {
+            relay: self._relays.state(relay)
+            for relay in dict.fromkeys(self._breakers[cid][0] for cid in circuits_phys)
+        }
         gated_powers: dict[str, float] = {}
         for cid in circuits_phys:
             raw_power = tick.circuits.get(cid, 0.0)
-            relay_state, _requester = self._relays.state(cid)
+            relay_state, _requester = resolved_relays[self._breakers[cid][0]]
             gated_powers[cid] = 0.0 if relay_state == RelayState.OPEN else raw_power
 
         # Step 4: each circuit's meter reads its gated power; a meter shared across
@@ -1176,10 +1203,10 @@ class Emitter:
         # priority overrides on top of manifest defaults.
         circuit_snaps: dict[str, EbusCircuitSnapshot] = {}
         for cid, cphys in circuits_phys.items():
-            relay_state, requester = self._relays.state(cid)
             members = self._breakers[cid]
+            relay_state, requester = resolved_relays[members[0]]
             estate = self._energy.state(members[0])
-            effective_priority = self._priority_overrides.get(members[0], cphys.default_priority)
+            effective_priority = effective_priorities[cid]
             effective_name = self._name_overrides.get(
                 cid,
                 self._manifest.get("circuit", cid).display_name,
