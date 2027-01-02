@@ -69,6 +69,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "ebus-sdk" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -85,6 +86,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "ebus-sdk", specifier = ">=0.33" },
     { name = "mypy", specifier = ">=1.10" },
     { name = "pre-commit", specifier = ">=4.0" },
     { name = "pytest", specifier = ">=9.0" },
@@ -94,14 +96,14 @@ dev = [
 
 [[package]]
 name = "ebus-sdk"
-version = "0.32.0"
+version = "0.33.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ebus-mqtt-client" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/99/be/4d10b7fbd7f97321164a68403e35bb275d1ec8029372298d06d6fda579f3/ebus_sdk-0.32.0.tar.gz", hash = "sha256:f325412ac0321432330b1f2a199432e7cb070e0095c904b36cc604e038a905ea", size = 284653, upload-time = "2027-01-01T22:04:22.399Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/77/10/126f1f8ef5acb594fc7961cbd5efd1c8ac995067126207a2023b5d0b15b4/ebus_sdk-0.33.0.tar.gz", hash = "sha256:18301d50a1376e65408556054a2985640aae18f5cf0c8388068123c3c881af9a", size = 294816, upload-time = "2027-01-01T23:12:37.147Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f8/70/0f1a57f87dc730659e52645e1ebc6c05521d2d16b5642c3a97e31aeed025/ebus_sdk-0.32.0-py3-none-any.whl", hash = "sha256:8fb5e963f2e8596f9ca6c462245a9ecda7cd8b0c791b478757bc43b045e6f60f", size = 152579, upload-time = "2027-01-01T22:04:21.264Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/b3/54d93f846150d0457863fcc5fc289d878ec59b7d0044758bcf997485daa4/ebus_sdk-0.33.0-py3-none-any.whl", hash = "sha256:194a7053666c7ea01d361ef3dfb836e6b574679e4073646345aefd85b2c6c6ed", size = 158469, upload-time = "2027-01-01T23:12:35.609Z" },
 ]
 
 [[package]]

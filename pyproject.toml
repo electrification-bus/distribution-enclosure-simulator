@@ -64,6 +64,10 @@ panel-sim-capture = "ebus_panel_sim.capture:main"
 
 [dependency-groups]
 dev = [
+    # The test suite imports ebus_sdk.testing.RecordingTransport, which arrived in
+    # 0.33.0. The runtime floor stays >=0.32 because src/ needs nothing from 0.33:
+    # a test-only need is not a reason to raise what a consumer must resolve.
+    "ebus-sdk>=0.33",
     "pytest>=9.0",
     "ruff>=0.15.0",
     "mypy>=1.10",
