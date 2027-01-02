@@ -63,9 +63,18 @@ def test_a_set_delivered_as_str_reaches_the_handler_too(
     silent no-op: the SDK called ``.decode`` on the payload, a ``str`` has none,
     and the resulting ``AttributeError`` was logged as
     ``reason=propertySetCallbackException`` and swallowed. A transport is not
-    obliged to deliver bytes, so a publisher bringing its own was exposed."""
+    obliged to deliver bytes, so a publisher bringing its own was exposed.
+
+    This reaches past ``deliver()`` deliberately: that method encodes a str to
+    bytes first, so a test written through it passes on 0.32.0 as well and proves
+    nothing. Verified both ways rather than assumed."""
     emitter, transport, circuit = wired
-    transport.deliver(f"ebus/5/{circuit}/switch/relay/set", "OPEN")
+    topic = f"ebus/5/{circuit}/switch/relay/set"
+    # The subscription, not ``deliver()``. ``deliver()`` encodes a str to bytes
+    # before handing it on, precisely so a fake cannot produce the defect, so a
+    # test going through it passes on 0.32.0 too and guards nothing. Calling the
+    # callback the SDK registered is what puts a str in front of the SDK's decode.
+    transport.subscriptions[topic](topic, "OPEN", False)
     assert emitter.relays.state(circuit)[0] is RelayState.OPEN
 
 
